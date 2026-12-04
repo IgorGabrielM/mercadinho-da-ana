@@ -1,60 +1,85 @@
-# MercadinhoDaAna
+## 🗄️ Modelagem do Banco de Dados
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.0.0.
+O banco de dados utiliza PostgreSQL através do Supabase, com controle de acesso por meio de Row Level Security (RLS).
 
-## Development server
+### Diagrama de entidades e relacionamentos
 
-To start a local development server, run:
+```mermaid
+erDiagram
+    AUTH_USERS ||--|| PROFILES : possui
 
-```bash
-ng serve
+    CATEGORIES ||--o{ PRODUCTS : classifica
+
+    AUTH_USERS {
+        uuid id PK
+        string phone
+    }
+
+    PROFILES {
+        uuid id PK, FK
+        string full_name
+        string phone
+        user_role role
+        boolean is_active
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    CATEGORIES {
+        uuid id PK
+        string name
+        boolean is_active
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    PRODUCTS {
+        uuid id PK
+        uuid category_id FK
+        string name
+        string description
+        decimal price
+        string image_url
+        integer stock_quantity
+        boolean is_active
+        timestamp created_at
+        timestamp updated_at
+    }
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+### 📋 Descrição das entidades
 
-## Code scaffolding
+| Entidade | Responsabilidade |
+|---|---|
+| `auth.users` | Gerenciamento de autenticação pelo Supabase Auth. |
+| `profiles` | Informações dos usuários e controle de permissões. |
+| `categories` | Cadastro e gerenciamento de categorias. |
+| `products` | Catálogo de produtos, preços, imagens e estoque atual. |
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+### 🔐 Controle de permissões
 
-```bash
-ng generate component component-name
-```
+A aplicação trabalha inicialmente com dois perfis:
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+- **ADMIN:** acesso administrativo, gerenciamento de produtos, categorias e usuários.
+- **EMPLOYEE:** acesso ao catálogo e às próprias informações.
 
-```bash
-ng generate --help
-```
+As permissões são aplicadas diretamente no banco de dados através de políticas RLS, garantindo que as restrições não dependam exclusivamente da interface Angular.
 
-## Building
+### 📦 Controle de estoque
 
-To build the project run:
+O estoque é controlado diretamente pelo campo `stock_quantity` da tabela `products`.
 
-```bash
-ng build
-```
+- Estoque inicial igual a zero.
+- Produtos sem estoque não poderão ser vendidos.
+- Administradores poderão atualizar as quantidades.
+- O sistema deverá alertar quando o estoque atingir 5 unidades ou menos.
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+### 🛠️ Tecnologias
 
-## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
-# mercadinho-da-ana
+- Angular
+- TypeScript
+- Supabase
+- PostgreSQL
+- Supabase Auth
+- Row Level Security (RLS)
+  - Supabase Edge Functions
