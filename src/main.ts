@@ -1,6 +1,11 @@
 import { bootstrapApplication } from '@angular/platform-browser';
-import { appConfig } from './app/app.config';
+import { registerLocaleData } from '@angular/common';
+import localePt from '@angular/common/locales/pt';
+
 import { App } from './app/app';
+import { appConfig } from './app/app.config';
+
+registerLocaleData(localePt, 'pt-BR');
 
 bootstrapApplication(App, appConfig)
-  .catch((err) => console.error(err));
+    .catch((err) => console.error(err));

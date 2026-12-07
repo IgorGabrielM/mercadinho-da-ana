@@ -1,0 +1,123 @@
+<main class="grid min-h-screen place-items-center bg-primary-soft px-3 py-4 text-[#20342d] sm:px-5 sm:py-10">
+    <section class="w-full max-w-[540px] rounded-[24px] border border-primary/10 bg-white px-5 py-7 shadow-[0_22px_70px_rgba(30,63,46,.12)] sm:px-10 sm:py-9">
+        <div class="mb-6 text-center sm:mb-8">
+            <div class="mx-auto mb-3 grid size-[52px] place-items-center rounded-[17px] bg-primary text-2xl font-bold text-white shadow-lg shadow-primary/20 ring-2 ring-secondary/60">M</div>
+            <h1 class="m-0 text-xl font-bold text-primary-dark">Mercadinho da Ana</h1>
+            <p class="mt-1 text-xs text-[#829087]">Seu mercadinho, sempre pertinho.</p>
+        </div>
+
+        <div class="mb-6">
+            <h2 class="mb-1.5 text-[23px] font-semibold tracking-tight">Criar minha conta</h2>
+            <p class="text-[13px] leading-relaxed text-[#7b8980]">{{ currentStep === 1 ? 'Comece com seus dados pessoais e de acesso.' : 'Informe seu endereço para concluir o cadastro.' }}</p>
+        </div>
+
+        <div class="mb-7 grid grid-cols-[1fr_18px_1fr] items-center gap-1.5 sm:grid-cols-[1fr_34px_1fr]">
+            <div class="flex items-center gap-2.5" [class.text-green-800]="currentStep === 1 || currentStep > 1" [class.text-gray-500]="currentStep === 2">
+                <span class="grid size-8 shrink-0 place-items-center rounded-full border text-[13px] font-bold" [class.border-green-800]="currentStep === 1 || currentStep > 1" [class.bg-green-800]="currentStep === 1 || currentStep > 1" [class.text-white]="currentStep === 1 || currentStep > 1" [class.border-gray-200]="currentStep === 2">1</span>
+                <div><strong class="block text-[11px] font-semibold sm:text-xs">Dados pessoais</strong><small class="mt-0.5 block text-[9px] sm:text-[10px]">Seus dados de acesso</small></div>
+            </div>
+            <div class="h-px bg-[#dce5de]" [class.bg-primary]="currentStep === 2"></div>
+            <div class="flex items-center gap-2.5" [class.text-green-800]="currentStep === 2" [class.text-gray-500]="currentStep === 1">
+                <span class="grid size-8 shrink-0 place-items-center rounded-full border text-[13px] font-bold" [class.border-green-800]="currentStep === 2" [class.bg-green-800]="currentStep === 2" [class.text-white]="currentStep === 2" [class.border-gray-200]="currentStep === 1">2</span>
+                <div><strong class="block text-[11px] font-semibold sm:text-xs">Endereço</strong><small class="mt-0.5 block text-[9px] sm:text-[10px]">Onde você mora</small></div>
+            </div>
+        </div>
+
+        <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" novalidate>
+            @if (currentStep === 1) {
+                <div>
+                    <div class="mb-4 flex flex-col gap-2">
+                        <label for="fullName" class="text-xs font-semibold text-[#34483c]">Nome completo <span class="text-[#c45b40]">*</span></label>
+                        <input id="fullName" type="text" formControlName="fullName" placeholder="Digite seu nome" autocomplete="name" required class="min-h-[46px] w-full rounded-xl border border-[#dce5de] bg-[#fbfcfb] px-3 text-[13px] outline-none transition focus:border-[#438363] focus:bg-white focus:ring-4 focus:ring-primary/10 placeholder:text-[#a5afa8]" />
+                        @if (registerForm.controls.fullName.touched && registerForm.controls.fullName.invalid) { <span class="text-[11px] text-[#b7483c]">Informe seu nome completo.</span> }
+                    </div>
+
+                    <div class="mb-4 flex flex-col gap-2">
+                        <label for="email" class="text-xs font-semibold text-[#34483c]">E-mail <span class="text-[#c45b40]">*</span></label>
+                        <input id="email" type="email" formControlName="email" placeholder="seuemail@exemplo.com" autocomplete="email" required class="min-h-[46px] w-full rounded-xl border border-[#dce5de] bg-[#fbfcfb] px-3 text-[13px] outline-none transition focus:border-[#438363] focus:bg-white focus:ring-4 focus:ring-primary/10 placeholder:text-[#a5afa8]" />
+                        @if (registerForm.controls.email.touched && registerForm.controls.email.invalid) { <span class="text-[11px] text-[#b7483c]">Informe um e-mail válido.</span> }
+                    </div>
+
+                    <div class="mb-4 flex flex-col gap-2">
+                        <label for="phone" class="text-xs font-semibold text-[#34483c]">Telefone / WhatsApp <span class="text-[#c45b40]">*</span></label>
+                        <input id="phone" type="tel" formControlName="phone" placeholder="(19) 99999-9999" autocomplete="tel" required class="min-h-[46px] w-full rounded-xl border border-[#dce5de] bg-[#fbfcfb] px-3 text-[13px] outline-none transition focus:border-[#438363] focus:bg-white focus:ring-4 focus:ring-primary/10 placeholder:text-[#a5afa8]" />
+                        @if (registerForm.controls.phone.touched && registerForm.controls.phone.invalid) { <span class="text-[11px] text-[#b7483c]">Informe um telefone válido com DDD.</span> }
+                    </div>
+
+                    <div class="mb-4 flex flex-col gap-2">
+                        <label for="password" class="text-xs font-semibold text-[#34483c]">Senha <span class="text-[#c45b40]">*</span></label>
+                        <input id="password" type="password" formControlName="password" placeholder="Mínimo de 6 caracteres" autocomplete="new-password" required class="min-h-[46px] w-full rounded-xl border border-[#dce5de] bg-[#fbfcfb] px-3 text-[13px] outline-none transition focus:border-[#438363] focus:bg-white focus:ring-4 focus:ring-primary/10 placeholder:text-[#a5afa8]" />
+                        @if (registerForm.controls.password.touched && registerForm.controls.password.invalid) { <span class="text-[11px] text-[#b7483c]">A senha deve ter pelo menos 6 caracteres.</span> }
+                    </div>
+
+                    <div class="mb-4 flex flex-col gap-2">
+                        <label for="confirmPassword" class="text-xs font-semibold text-[#34483c]">Confirmar senha <span class="text-[#c45b40]">*</span></label>
+                        <input id="confirmPassword" type="password" formControlName="confirmPassword" placeholder="Digite a senha novamente" autocomplete="new-password" required class="min-h-[46px] w-full rounded-xl border border-[#dce5de] bg-[#fbfcfb] px-3 text-[13px] outline-none transition focus:border-[#438363] focus:bg-white focus:ring-4 focus:ring-primary/10 placeholder:text-[#a5afa8]" />
+                        @if (registerForm.controls.confirmPassword.touched && registerForm.controls.confirmPassword.invalid) { <span class="text-[11px] text-[#b7483c]">Confirme sua senha.</span> } @else if (registerForm.controls.confirmPassword.touched && passwordMismatch) { <span class="text-[11px] text-[#b7483c]">As senhas não coincidem.</span> }
+                    </div>
+
+                    <button type="button" (click)="nextStep()" class="min-h-[46px] w-full rounded-xl bg-primary px-4 py-3 text-[13px] font-semibold text-white transition hover:-translate-y-px hover:bg-primary-hover hover:shadow-lg hover:shadow-primary/20 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary/30">Continuar</button>
+                </div>
+            }
+
+            @if (currentStep === 2) {
+                <div>
+                    <div class="mb-4 flex flex-col gap-2">
+                        <label for="cep" class="text-xs font-semibold text-[#34483c]">CEP <span class="text-[#c45b40]">*</span></label>
+                        <input id="cep" type="text" formControlName="cep" placeholder="00000-000" maxlength="9" (input)="cepError = ''" (blur)="onCepBlur()" autocomplete="postal-code" required class="min-h-[46px] w-full rounded-xl border border-[#dce5de] bg-[#fbfcfb] px-3 text-[13px] outline-none transition focus:border-[#438363] focus:bg-white focus:ring-4 focus:ring-primary/10 placeholder:text-[#a5afa8]" />
+                        @if (cepLoading) { <span class="text-[11px] text-[#4d735c]">Consultando CEP...</span> }
+                        @if (cepError) { <span class="text-[11px] text-[#b7483c]">{{ cepError }}</span> }
+                        @if (registerForm.controls.cep.touched && registerForm.controls.cep.invalid) { <span class="text-[11px] text-[#b7483c]">Informe um CEP válido.</span> }
+                    </div>
+
+                    <div class="mb-4 flex flex-col gap-2">
+                        <label for="endereco" class="text-xs font-semibold text-[#34483c]">Rua / avenida <span class="text-[#c45b40]">*</span></label>
+                        <input id="endereco" type="text" formControlName="endereco" placeholder="Rua, avenida..." autocomplete="address-line1" required class="min-h-[46px] w-full rounded-xl border border-[#dce5de] bg-[#fbfcfb] px-3 text-[13px] outline-none transition focus:border-[#438363] focus:bg-white focus:ring-4 focus:ring-primary/10 placeholder:text-[#a5afa8]" />
+                        @if (registerForm.controls.endereco.touched && registerForm.controls.endereco.invalid) { <span class="text-[11px] text-[#b7483c]">Informe seu endereço.</span> }
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5 sm:gap-3.5">
+                        <div class="mb-4 flex min-w-0 flex-col gap-2">
+                            <label for="numero" class="text-xs font-semibold text-[#34483c]">Número <span class="text-[#c45b40]">*</span></label>
+                            <input id="numero" type="text" formControlName="numero" placeholder="123" required class="min-h-[46px] w-full rounded-xl border border-[#dce5de] bg-[#fbfcfb] px-3 text-[13px] outline-none transition focus:border-[#438363] focus:bg-white focus:ring-4 focus:ring-primary/10 placeholder:text-[#a5afa8]" />
+                            @if (registerForm.controls.numero.touched && registerForm.controls.numero.invalid) { <span class="text-[11px] text-[#b7483c]">Informe o número.</span> }
+                        </div>
+                        <div class="mb-4 flex min-w-0 flex-col gap-2">
+                            <label for="complemento" class="text-xs font-semibold text-[#34483c]">Complemento <small class="font-normal text-[#89958d]">(opcional)</small></label>
+                            <input id="complemento" type="text" formControlName="complemento" placeholder="Apto, bloco..." class="min-h-[46px] w-full rounded-xl border border-[#dce5de] bg-[#fbfcfb] px-3 text-[13px] outline-none transition focus:border-[#438363] focus:bg-white focus:ring-4 focus:ring-primary/10 placeholder:text-[#a5afa8]" />
+                        </div>
+                    </div>
+
+                    <div class="mb-4 flex flex-col gap-2">
+                        <label for="bairro" class="text-xs font-semibold text-[#34483c]">Bairro <span class="text-[#c45b40]">*</span></label>
+                        <input id="bairro" type="text" formControlName="bairro" placeholder="Seu bairro" required class="min-h-[46px] w-full rounded-xl border border-[#dce5de] bg-[#fbfcfb] px-3 text-[13px] outline-none transition focus:border-[#438363] focus:bg-white focus:ring-4 focus:ring-primary/10 placeholder:text-[#a5afa8]" />
+                        @if (registerForm.controls.bairro.touched && registerForm.controls.bairro.invalid) { <span class="text-[11px] text-[#b7483c]">Informe seu bairro.</span> }
+                    </div>
+
+                    <div class="grid grid-cols-[1fr_100px] gap-2.5 sm:grid-cols-[1fr_130px] sm:gap-3.5">
+                        <div class="mb-4 flex min-w-0 flex-col gap-2">
+                            <label for="cidade" class="text-xs font-semibold text-[#34483c]">Cidade <span class="text-[#c45b40]">*</span></label>
+                            <input id="cidade" type="text" formControlName="cidade" placeholder="Sua cidade" required class="min-h-[46px] w-full rounded-xl border border-[#dce5de] bg-[#fbfcfb] px-3 text-[13px] outline-none transition focus:border-[#438363] focus:bg-white focus:ring-4 focus:ring-primary/10 placeholder:text-[#a5afa8]" />
+                            @if (registerForm.controls.cidade.touched && registerForm.controls.cidade.invalid) { <span class="text-[11px] text-[#b7483c]">Informe sua cidade.</span> }
+                        </div>
+                        <div class="mb-4 flex min-w-0 flex-col gap-2">
+                            <label for="estado" class="text-xs font-semibold text-[#34483c]">UF <span class="text-[#c45b40]">*</span></label>
+                            <input id="estado" type="text" formControlName="estado" placeholder="SP" maxlength="2" autocapitalize="characters" required class="min-h-[46px] w-full rounded-xl border border-[#dce5de] bg-[#fbfcfb] px-3 text-[13px] outline-none transition focus:border-[#438363] focus:bg-white focus:ring-4 focus:ring-primary/10 placeholder:text-[#a5afa8]" />
+                            @if (registerForm.controls.estado.touched && registerForm.controls.estado.invalid) { <span class="text-[11px] text-[#b7483c]">UF inválida.</span> }
+                        </div>
+                    </div>
+
+                    <div class="mt-2 grid grid-cols-[.7fr_1.3fr] gap-3">
+                        <button type="button" class="min-h-[46px] rounded-xl border border-[#dce5de] bg-white px-4 py-3 text-[13px] font-semibold text-[#3f5949] transition hover:bg-[#f5f8f5] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary/30 disabled:cursor-not-allowed disabled:opacity-60" (click)="previousStep()" [disabled]="loading">Voltar</button>
+                        <button type="submit" class="min-h-[46px] rounded-xl bg-primary px-4 py-3 text-[13px] font-semibold text-white transition hover:-translate-y-px hover:bg-primary-hover hover:shadow-lg hover:shadow-primary/20 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary/30 disabled:cursor-not-allowed disabled:opacity-60" [disabled]="loading || cepLoading">@if (loading) { Criando conta... } @else { Finalizar cadastro }</button>
+                    </div>
+                </div>
+            }
+
+            @if (errorMessage) { <div class="mt-4 rounded-xl border border-[#f1d5d0] bg-[#fff5f3] px-3.5 py-3 text-xs leading-relaxed text-[#a63d32]" role="alert">{{ errorMessage }}</div> }
+            @if (successMessage) { <div class="mt-4 rounded-xl border border-[#cde7d4] bg-[#f1faf3] px-3.5 py-3 text-xs leading-relaxed text-[#28623d]" role="status">{{ successMessage }}</div> }
+        </form>
+
+        <div class="mt-6 text-center text-xs text-[#829087]">Já possui uma conta? <a routerLink="/login" class="ml-1 font-bold text-primary hover:underline">Entrar</a></div>
+    </section>
+</main>
