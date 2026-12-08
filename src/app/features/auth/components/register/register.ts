@@ -1,11 +1,11 @@
-import { Component, inject } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
     FormBuilder,
     ReactiveFormsModule,
     Validators
 } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../services/auth.service';
 import { CepService } from '../../../../core/services/cep.service';
@@ -16,13 +16,15 @@ import { CepService } from '../../../../core/services/cep.service';
     imports: [CommonModule, ReactiveFormsModule, RouterLink],
     templateUrl: './register.html'
 })
-export class Register {
+export class Register implements OnInit {
     private readonly fb = inject(FormBuilder);
     private readonly authService = inject(AuthService);
     private readonly cepService = inject(CepService);
     private readonly router = inject(Router);
+    private readonly route = inject(ActivatedRoute);
 
     currentStep = 1;
+    isGoogleSignup = false;
 
     loading = false;
     cepLoading = false;
@@ -99,18 +101,94 @@ export class Register {
     });
 
     get passwordMismatch(): boolean {
+        if (this.isGoogleSignup) {
+            return false;
+        }
+
         const { password, confirmPassword } = this.registerForm.getRawValue();
         return !!confirmPassword && password !== confirmPassword;
     }
 
+    async ngOnInit(): Promise<void> {
+        const fromGoogleQuery =
+            this.route.snapshot.queryParamMap.get('google') === '1';
+
+        if (!fromGoogleQuery) {
+            return;
+        }
+
+        try {
+            const user = await this.authService.getCurrentUser();
+
+            if (user) {
+                this.enableGoogleSignupMode(user);
+            }
+        } catch (error) {
+            this.errorMessage =
+                error instanceof Error
+                    ? error.message
+                    : 'Não foi possível recuperar os dados da conta Google.';
+        }
+    }
+
+    private enableGoogleSignupMode(user: {
+        email?: string;
+        phone?: string;
+        user_metadata?: Record<string, unknown>;
+    }): void {
+        this.isGoogleSignup = true;
+
+        const metaName =
+            (user.user_metadata?.['full_name'] as string) ||
+            (user.user_metadata?.['name'] as string) ||
+            '';
+
+        const metaPhone =
+            user.phone ||
+            (user.user_metadata?.['phone'] as string) ||
+            '';
+
+        this.registerForm.patchValue({
+            fullName: metaName,
+            email: user.email ?? '',
+            phone: metaPhone
+        });
+
+        this.registerForm.controls.email.disable();
+        this.registerForm.controls.password.clearValidators();
+        this.registerForm.controls.confirmPassword.clearValidators();
+        this.registerForm.controls.password.updateValueAndValidity();
+        this.registerForm.controls.confirmPassword.updateValueAndValidity();
+
+        this.currentStep = 2;
+    }
+
+    async signUpWithGoogle(): Promise<void> {
+        if (this.loading) {
+            return;
+        }
+
+        this.errorMessage = '';
+        this.successMessage = '';
+        this.loading = true;
+
+        try {
+            await this.authService.signInWithGoogle(
+                `${window.location.origin}/register?google=1`
+            );
+        } catch (error) {
+            this.errorMessage =
+                error instanceof Error
+                    ? error.message
+                    : 'Não foi possível iniciar o cadastro com Google.';
+            this.loading = false;
+        }
+    }
+
     nextStep(): void {
-        const personalFields = [
-            'fullName',
-            'email',
-            'phone',
-            'password',
-            'confirmPassword'
-        ];
+        const personalFields = this.isGoogleSignup
+            ? ['fullName', 'phone']
+            : ['fullName', 'email', 'phone', 'password', 'confirmPassword'];
 
         personalFields.forEach(field => {
             this.registerForm.get(field)?.markAsTouched();
@@ -124,10 +202,7 @@ export class Register {
             return;
         }
 
-        const { password, confirmPassword } =
-            this.registerForm.getRawValue();
-
-        if (password !== confirmPassword) {
+        if (!this.isGoogleSignup && this.passwordMismatch) {
             this.registerForm.controls.confirmPassword.markAsTouched();
             return;
         }
@@ -169,13 +244,11 @@ export class Register {
                 estado: result.uf,
                 complemento: result.complemento
             });
-
         } catch (error) {
             this.cepError =
                 error instanceof Error
                     ? error.message
                     : 'Não foi possível consultar o CEP.';
-
         } finally {
             this.cepLoading = false;
         }
@@ -186,25 +259,32 @@ export class Register {
             return;
         }
 
-        const addressFields = [
-            'cep',
-            'endereco',
-            'numero',
-            'bairro',
-            'cidade',
-            'estado'
-        ];
+        const step2Fields = this.isGoogleSignup
+            ? ['phone', 'cep', 'endereco', 'numero', 'bairro', 'cidade', 'estado']
+            : ['cep', 'endereco', 'numero', 'bairro', 'cidade', 'estado'];
 
-        addressFields.forEach(field => {
+        step2Fields.forEach(field => {
             this.registerForm.get(field)?.markAsTouched();
         });
 
         if (this.registerForm.invalid) {
             this.registerForm.markAllAsTouched();
+
+            const step1Invalid =
+                this.registerForm.controls.fullName.invalid ||
+                (!this.isGoogleSignup &&
+                    (this.registerForm.controls.email.invalid ||
+                        this.registerForm.controls.phone.invalid ||
+                        this.registerForm.controls.password.invalid ||
+                        this.registerForm.controls.confirmPassword.invalid));
+
+            if (step1Invalid) {
+                this.currentStep = 1;
+            }
             return;
         }
 
-        if (this.passwordMismatch) {
+        if (!this.isGoogleSignup && this.passwordMismatch) {
             this.currentStep = 1;
             this.registerForm.controls.confirmPassword.markAsTouched();
             return;
@@ -224,39 +304,44 @@ export class Register {
             estado
         } = this.registerForm.getRawValue();
 
+        const registerData = {
+            phone: phone.replace(/\D/g, ''),
+            cep: cep.replace(/\D/g, ''),
+            endereco,
+            numero,
+            complemento,
+            bairro,
+            cidade,
+            estado: estado.toUpperCase()
+        };
+
         this.errorMessage = '';
         this.successMessage = '';
-
         this.loading = true;
 
         try {
-            await this.authService.register(
-                fullName,
-                email,
-                password,
-                {
-                    phone: phone.replace(/\D/g, ''),
-                    cep: cep.replace(/\D/g, ''),
-                    endereco,
-                    numero,
-                    complemento,
-                    bairro,
-                    cidade,
-                    estado: estado.toUpperCase()
-                }
-            );
+            if (this.isGoogleSignup) {
+                await this.authService.completeGoogleProfile(
+                    fullName.trim(),
+                    registerData
+                );
+            } else {
+                await this.authService.register(
+                    fullName.trim(),
+                    email,
+                    password,
+                    registerData
+                );
+            }
 
             await this.router.navigate(['/checkout-teste']);
-
         } catch (error) {
             this.errorMessage =
                 error instanceof Error
                     ? error.message
                     : 'Não foi possível realizar o cadastro.';
-
         } finally {
             this.loading = false;
         }
     }
 }
-;

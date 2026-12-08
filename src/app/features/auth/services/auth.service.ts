@@ -25,26 +25,26 @@ export interface RegisterData {
 })
 export class AuthService {
   constructor(
-    private readonly supabaseService: SupabaseService
+      private readonly supabaseService: SupabaseService
   ) {}
 
   async login(email: string, password: string): Promise<UserProfile> {
     const { data, error } =
-      await this.supabaseService.client.auth.signInWithPassword({
-        email: email.trim().toLowerCase(),
-        password
-      });
+        await this.supabaseService.client.auth.signInWithPassword({
+          email: email.trim().toLowerCase(),
+          password
+        });
 
     if (error || !data.user) {
       throw new Error('E-mail ou senha inválidos.');
     }
 
     const { data: profile, error: profileError } =
-      await this.supabaseService.client
-        .from('profiles')
-        .select('id, full_name, phone, role, is_active')
-        .eq('id', data.user.id)
-        .single();
+        await this.supabaseService.client
+            .from('profiles')
+            .select('id, full_name, phone, role, is_active')
+            .eq('id', data.user.id)
+            .single();
 
     if (profileError || !profile) {
       await this.supabaseService.client.auth.signOut();
@@ -96,14 +96,14 @@ export class AuthService {
 
     if (!data.session) {
       const { data: signInData, error: signInError } =
-        await this.supabaseService.client.auth.signInWithPassword({
-          email: email.trim().toLowerCase(),
-          password
-        });
+          await this.supabaseService.client.auth.signInWithPassword({
+            email: email.trim().toLowerCase(),
+            password
+          });
 
       if (signInError || !signInData.session || !signInData.user) {
         throw new Error(
-          'A conta foi criada, mas o Supabase exige a confirmação do e-mail antes do primeiro acesso. Confirme o e-mail enviado e depois entre com sua conta.'
+            'A conta foi criada, mas o Supabase exige a confirmação do e-mail antes do primeiro acesso. Confirme o e-mail enviado e depois entre com sua conta.'
         );
       }
 
@@ -130,23 +130,142 @@ export class AuthService {
     return profile as UserProfile;
   }
 
-  async logout(): Promise<void> {
-    const { error } =
-      await this.supabaseService.client.auth.signOut();
+  async getCurrentUser() {
+    const { data, error } =
+        await this.supabaseService.client.auth.getUser();
 
     if (error) {
-      throw new Error('Não foi possível encerrar a sessão.');
+      throw error;
     }
+
+    return data.user;
   }
 
   async getCurrentSession() {
     const { data, error } =
-      await this.supabaseService.client.auth.getSession();
+        await this.supabaseService.client.auth.getSession();
 
     if (error) {
       throw error;
     }
 
     return data.session;
+  }
+
+  async signInWithGoogle(
+      redirectTo: string = `${window.location.origin}/dashboard`
+  ): Promise<void> {
+    const { error } =
+        await this.supabaseService.client.auth.signInWithOAuth({
+          provider: 'google',
+          options: {
+            redirectTo
+          }
+        });
+
+    if (error) {
+      throw new Error(`Erro ao iniciar login com Google: ${error.message}`);
+    }
+  }
+
+  async completeGoogleProfile(
+      fullName: string,
+      address: RegisterData
+  ): Promise<UserProfile> {
+    const user = await this.getCurrentUser();
+
+    if (!user) {
+      throw new Error('Sessão do Google não encontrada. Tente novamente.');
+    }
+
+    const cleanName =
+        fullName.trim() ||
+        (user.user_metadata?.['full_name'] as string) ||
+        (user.user_metadata?.['name'] as string) ||
+        '';
+
+    // Mantém os dados espelhados no user_metadata caso o backend/trigger use metadados
+    const { error: updateMetaError } =
+        await this.supabaseService.client.auth.updateUser({
+          data: {
+            full_name: cleanName,
+            phone: address.phone,
+            cep: address.cep,
+            endereco: address.endereco,
+            numero: address.numero,
+            complemento: address.complemento,
+            bairro: address.bairro,
+            cidade: address.cidade,
+            estado: address.estado
+          }
+        });
+
+    if (updateMetaError) {
+      throw new Error(updateMetaError.message);
+    }
+
+    // Upsert garante que funciona tanto se já existir linha criada por trigger quanto se não existir
+    const { data: profile, error: profileError } =
+        await this.supabaseService.client
+            .from('profiles')
+            .upsert(
+                {
+                  id: user.id,
+                  full_name: cleanName,
+                  phone: address.phone || null,
+                  role: 'employee',
+                  is_active: true
+                },
+                { onConflict: 'id' }
+            )
+            .select('id, full_name, phone, role, is_active')
+            .single();
+
+    if (profileError || !profile) {
+      throw new Error('Não foi possível salvar seu perfil.');
+    }
+
+    if (!profile.is_active) {
+      await this.supabaseService.client.auth.signOut();
+      throw new Error('Seu acesso está desativado.');
+    }
+
+    // Se você tiver uma tabela de endereços (ex.: addresses), descomente e ajuste os nomes das colunas:
+    /*
+    const { error: addressError } = await this.supabaseService.client
+      .from('addresses')
+      .upsert(
+        {
+          user_id: user.id,
+          cep: address.cep,
+          street: address.endereco,
+          number: address.numero,
+          complement: address.complemento,
+          neighborhood: address.bairro,
+          city: address.cidade,
+          state: address.estado
+        },
+        { onConflict: 'user_id' }
+      );
+
+    if (addressError) {
+      throw new Error('Perfil salvo, mas não foi possível salvar o endereço.');
+    }
+    */
+
+    return profile as UserProfile;
+  }
+
+  async logout(): Promise<void> {
+    const { error } =
+        await this.supabaseService.client.auth.signOut();
+
+    if (error) {
+      throw new Error('Não foi possível encerrar a sessão.');
+    }
+  }
+
+  async signOut(): Promise<void> {
+    await this.logout();
   }
 }

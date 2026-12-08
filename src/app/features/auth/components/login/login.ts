@@ -16,7 +16,7 @@ import { AuthService } from '../../services/auth.service';
 })
 export class Login {
     private readonly fb = inject(FormBuilder);
-    private readonly authService = inject(AuthService);
+    protected readonly authService = inject(AuthService);
     private readonly router = inject(Router);
 
     loading = false;
