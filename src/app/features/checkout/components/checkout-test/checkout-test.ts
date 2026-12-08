@@ -80,7 +80,7 @@ export class CheckoutTest implements OnInit {
         this.errorMessage = '';
 
         try {
-            const result = await this.checkoutService.createCheckout([
+            const result = await this.checkoutService.createGuestCheckout([
                 {
                     product_id: this.product.id,
                     quantity: 1

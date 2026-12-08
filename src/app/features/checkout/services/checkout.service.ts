@@ -19,56 +19,91 @@ export interface CheckoutResponse {
   providedIn: 'root'
 })
 export class CheckoutService {
+
   constructor(
-    private readonly supabaseService: SupabaseService
+      private readonly supabaseService: SupabaseService
   ) {}
 
   async createCheckout(
-    items: CheckoutItem[]
+      items: CheckoutItem[]
   ): Promise<CheckoutResponse> {
-    const { data, error } =
-      await this.supabaseService.client.functions.invoke(
+
+    return this.invokeCheckout(
         'infinitepay-checkout',
-        {
-          body: { items }
-        }
-      );
+        items
+    );
+  }
+
+  async createGuestCheckout(
+      items: CheckoutItem[]
+  ): Promise<CheckoutResponse> {
+
+    return this.invokeCheckout(
+        'infinitepay-guest-checkout',
+        items
+    );
+  }
+
+  private async invokeCheckout(
+      functionName: string,
+      items: CheckoutItem[]
+  ): Promise<CheckoutResponse> {
+
+    const { data, error } =
+        await this.supabaseService.client.functions.invoke(
+            functionName,
+            {
+              body: { items }
+            }
+        );
 
     if (error) {
-      console.error('Erro ao criar checkout:', error);
+      console.error(
+          `Erro ao executar ${functionName}:`,
+          error
+      );
 
       if (error instanceof FunctionsHttpError) {
         try {
           const errorBody = await error.context.json();
 
           console.error(
-            'Resposta detalhada da Edge Function:',
-            errorBody
+              'Resposta detalhada da Edge Function:',
+              errorBody
           );
 
           throw new Error(
-            errorBody?.error || 'Erro ao gerar pagamento.'
+              errorBody?.error || 'Erro ao gerar pagamento.'
           );
+
         } catch (detailError) {
-          if (detailError instanceof Error &&
-              detailError.message !== 'Erro ao gerar pagamento.') {
+          if (
+              detailError instanceof Error &&
+              detailError.message !==
+              'Erro ao gerar pagamento.'
+          ) {
             throw detailError;
           }
 
-          throw new Error('Não foi possível interpretar o erro do checkout.');
+          throw new Error(
+              'Não foi possível interpretar o erro do checkout.'
+          );
         }
       }
 
       throw new Error(
-        error.message || 'Erro ao gerar pagamento.'
+          error.message || 'Erro ao gerar pagamento.'
       );
     }
 
     if (!data?.success || !data?.checkout_url) {
-      console.error('Resposta inválida do checkout:', data);
+      console.error(
+          'Resposta inválida do checkout:',
+          data
+      );
 
       throw new Error(
-        'A InfinitePay não retornou um checkout válido.'
+          'A InfinitePay não retornou um checkout válido.'
       );
     }
 
