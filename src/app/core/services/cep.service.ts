@@ -1,4 +1,5 @@
 import {Injectable} from '@angular/core';
+import {GlobalLoaderService} from './global-loader.service';
 
 export interface CepResponse {
     cep: string;
@@ -14,6 +15,7 @@ export interface CepResponse {
     providedIn: 'root'
 })
 export class CepService {
+    constructor(private readonly loader: GlobalLoaderService) {}
 
     async search(cep: string): Promise<CepResponse | null> {
         const cleanCep = cep.replace(/\D/g, '');
@@ -22,6 +24,10 @@ export class CepService {
             throw new Error('Informe um CEP válido.');
         }
 
+        return this.loader.track(this.fetchCep(cleanCep));
+    }
+
+    private async fetchCep(cleanCep: string): Promise<CepResponse | null> {
         try {
             const response = await fetch(
                 `https://viacep.com.br/ws/${cleanCep}/json/`

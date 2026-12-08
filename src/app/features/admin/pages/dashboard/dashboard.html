@@ -1,0 +1,61 @@
+<section class="dashboard">
+  <header class="welcome-row">
+    <div><p class="eyebrow">PAINEL ADMINISTRATIVO</p><h1>Olá, {{ adminName() }} <span>👋</span></h1><p class="subtitle">Resumo da operação do mercadinho.</p></div>
+    <button class="export-button" type="button" [disabled]="loading()" (click)="exportPdf()"><span aria-hidden="true">↓</span> Exportar PDF</button>
+  </header>
+
+  <section class="period-bar" aria-label="Período do relatório">
+    <div class="period-presets"><button type="button" [class.selected]="period() === 'today'" (click)="selectPeriod('today')">Hoje</button><button type="button" [class.selected]="period() === 'month'" (click)="selectPeriod('month')">Este mês</button><button type="button" [class.selected]="period() === 'custom'" (click)="selectPeriod('custom')">Personalizado</button></div>
+    @if (period() === 'custom') {
+      <div class="date-fields"><label>De <input type="date" [ngModel]="fromDate()" (ngModelChange)="fromDate.set($event)" /></label><label>Até <input type="date" [ngModel]="toDate()" (ngModelChange)="toDate.set($event)" /></label><button class="apply-button" type="button" (click)="refresh()">Aplicar</button></div>
+    }
+  </section>
+
+  @if (errorMessage()) { <div class="error-banner" role="alert">{{ errorMessage() }}</div> }
+
+  <section class="metric-grid" aria-label="Indicadores">
+    <article class="metric-card"><div class="metric-top"><span class="metric-icon green">↗</span><span class="metric-label">Vendas no período</span></div><strong>{{ loading() ? '…' : formatMoney(salesTotal) }}</strong><small>{{ completedOrderCount }} pedidos concluídos</small></article>
+    <article class="metric-card"><div class="metric-top"><span class="metric-icon blue">✓</span><span class="metric-label">Pagamentos recebidos</span></div><strong>{{ loading() ? '…' : formatMoney(receivedTotal) }}</strong><small>{{ paymentCount }} pagamentos confirmados</small></article>
+    <article class="metric-card"><div class="metric-top"><span class="metric-icon amber">◷</span><span class="metric-label">Saldo em aberto</span></div><strong>{{ loading() ? '…' : formatMoney(openBalance) }}</strong><small>Pedidos sem pagamento integral</small></article>
+    <article class="metric-card"><div class="metric-top"><span class="metric-icon red">!</span><span class="metric-label">Estoque baixo</span></div><strong>{{ loading() ? '…' : lowStockProducts.length }}</strong><small>Produtos ativos com até 5 unidades</small></article>
+  </section>
+
+  <section class="content-grid">
+    <article class="panel sales-panel">
+      <div class="panel-heading"><div><h2>Vendas por dia</h2><p>Pedidos concluídos no período selecionado</p></div><span class="subtle-pill">{{ completedOrderCount }} pedidos</span></div>
+      @if (loading()) { <div class="panel-empty">Carregando vendas…</div> }
+      @else if (salesByDay.length === 0) { <div class="panel-empty">Nenhuma venda encontrada neste período.</div> }
+      @else { <div class="bars">@for (day of salesByDay; track day.label) { <div class="bar-row"><span class="bar-label">{{ day.label }}</span><div class="bar-track"><div class="bar-fill" [style.width.%]="day.width"></div></div><strong>{{ formatMoney(day.total) }}</strong></div> }</div> }
+    </article>
+
+    <article class="panel payment-panel">
+      <div class="panel-heading"><div><h2>Pagamentos recebidos</h2><p>Conciliação por forma de pagamento</p></div></div>
+      @if (!loading() && paymentMethods.length) { <div class="payment-list">@for (method of paymentMethods; track method.name) { <div class="payment-row"><span class="method-mark">{{ method.name === 'Pix' ? 'P' : method.name === 'Dinheiro' ? '$' : 'C' }}</span><div class="method-description"><strong>{{ method.name }}</strong><small>{{ method.count }} {{ method.count === 1 ? 'pagamento' : 'pagamentos' }}</small></div><b>{{ formatMoney(method.total) }}</b></div> }</div> }
+      @else { <div class="panel-empty">{{ loading() ? 'Carregando pagamentos…' : 'Nenhum pagamento confirmado neste período.' }}</div> }
+      <div class="reconcile-note"><span>✓</span><div><strong>Conciliação</strong><small>Valores agrupados pelo status de pagamento confirmado.</small></div></div>
+    </article>
+  </section>
+
+  <section class="content-grid lower-grid">
+    <article class="panel stock-panel">
+      <div class="panel-heading"><div><h2>Estoque que precisa de atenção</h2><p>Produtos ativos com 5 unidades ou menos</p></div><span class="count-badge">{{ lowStockProducts.length }}</span></div>
+      @if (loading()) { <div class="panel-empty">Carregando estoque…</div> }
+      @else if (!lowStockProducts.length) { <div class="panel-empty">Tudo certo. Nenhum produto com estoque baixo.</div> }
+      @else { <div class="stock-list">@for (product of lowStockProducts; track product.id) { <div class="stock-row"><span class="stock-dot" [class.stock-dot--empty]="product.stock_quantity === 0"></span><strong>{{ product.name }}</strong><span class="stock-quantity" [class.stock-quantity--empty]="product.stock_quantity === 0">{{ product.stock_quantity === 0 ? 'Sem estoque' : product.stock_quantity + ' un.' }}</span></div> }</div> }
+    </article>
+
+    <article class="panel receivables-panel">
+      <div class="panel-heading"><div><h2>Cobranças e fiado</h2><p>Acompanhamento de valores a receber</p></div><span class="subtle-pill">Em aberto</span></div>
+      <div class="receivable-total"><small>Saldo em aberto no período</small><strong>{{ loading() ? '…' : formatMoney(openBalance) }}</strong></div>
+      <div class="setup-note"><span>i</span><p>O banco ainda não identifica quais pedidos são fiado nem registra períodos de cobrança. O saldo acima considera pedidos menos pagamentos confirmados.</p></div>
+      <div class="closing-row"><div><strong>Fechamento de cobrança</strong><small>Requer tabela de períodos de cobrança.</small></div><button type="button" disabled title="Aguardando estrutura de períodos de cobrança">Não configurado</button></div>
+    </article>
+  </section>
+
+  <section class="panel recent-panel">
+    <div class="panel-heading"><div><h2>Vendas recentes</h2><p>Pedidos dentro do período selecionado</p></div><span class="subtle-pill">{{ orders().length }} registros</span></div>
+    @if (loading()) { <div class="panel-empty">Carregando pedidos…</div> }
+    @else if (!orders().length) { <div class="panel-empty">Nenhuma venda encontrada neste período.</div> }
+    @else { <div class="table-scroll"><table><thead><tr><th>Pedido</th><th>Data</th><th>Pagamento</th><th>Status</th><th class="amount-column">Total</th></tr></thead><tbody>@for (order of orders().slice(0, 8); track order.id) { <tr><td class="order-code">{{ order.order_nsu }}</td><td>{{ formatDate(order.created_at) }}</td><td>{{ paymentMethodsForOrder(order.id) }}</td><td><span class="order-status" [class.order-status--paid]="order.status.toLowerCase() === 'paid'">{{ statusLabel(order.status) }}</span></td><td class="amount-column">{{ formatMoney(order.total_amount / 100) }}</td></tr> }</tbody></table></div> }
+  </section>
+</section>

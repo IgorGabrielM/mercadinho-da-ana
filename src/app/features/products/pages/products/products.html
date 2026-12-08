@@ -1,0 +1,77 @@
+<section class="products-page">
+  <header class="page-header">
+    <div><p class="eyebrow">{{ isAdmin() ? 'PAINEL ADMINISTRATIVO' : 'MERCADINHO DA ANA' }}</p><h1>{{ isAdmin() ? 'Produtos' : 'Nosso catálogo' }}</h1><p class="subtitle">{{ isAdmin() ? 'Cadastre produtos, organize categorias e mantenha o catálogo atualizado.' : 'Encontre seus produtos favoritos e adicione ao carrinho.' }}</p></div>
+    @if (isAdmin()) {
+      <div class="header-actions"><button class="secondary-button" type="button" (click)="categoryManagerOpen.set(true)">Categorias</button><button class="primary-button" type="button" (click)="openCreate()"><span>＋</span> Novo produto</button></div>
+    } @else {
+      <div class="cart-indicator"><span>🛒</span><div><strong>{{ cartCount }} {{ cartCount === 1 ? 'item' : 'itens' }}</strong><small>{{ formatMoney(cartTotal) }}</small></div></div>
+    }
+  </header>
+
+  @if (errorMessage()) { <div class="notice notice--error" role="alert">{{ errorMessage() }}</div> }
+  @if (successMessage()) { <div class="notice notice--success" role="status">{{ successMessage() }}<button type="button" aria-label="Fechar" (click)="successMessage.set('')">×</button></div> }
+
+  <div class="catalog-toolbar">
+    <label class="search-box"><span aria-hidden="true">⌕</span><input type="search" placeholder="Buscar produtos..." [ngModel]="search()" (ngModelChange)="search.set($event)" /></label>
+    <label class="category-select"><span>Categoria</span><select [ngModel]="categoryFilter()" (ngModelChange)="categoryFilter.set($event)"><option value="all">Todas</option>@for (category of categories(); track category.id) { <option [value]="category.id">{{ category.name }}</option> }</select></label>
+  </div>
+
+  @if (loading()) { <div class="loading-state">Carregando produtos…</div> }
+  @else if (!visibleProducts.length) { <div class="empty-state"><span>⌕</span><strong>Nenhum produto encontrado</strong><small>Tente mudar a busca ou o filtro de categoria.</small></div> }
+  @else {
+    <div class="product-grid">
+      @for (product of visibleProducts; track product.id) {
+        <article class="product-card" [class.product-card--inactive]="!product.is_active">
+          <div class="product-image">
+            @if (product.image_url) { <img [src]="product.image_url" [alt]="product.name" /> }
+            @else { <div class="image-placeholder"><span>✳</span><small>Mercadinho da Ana</small></div> }
+            @if (!product.is_active) { <span class="inactive-tag">Inativo</span> }
+            @if (isAdmin()) { <button class="edit-image-action" type="button" aria-label="Editar produto" (click)="openEdit(product)">✎</button> }
+          </div>
+          <div class="product-info"><span class="product-category">{{ categoryName(product.category_id) }}</span><h2>{{ product.name }}</h2><p>{{ product.description || 'Produto fresquinho esperando por você.' }}</p>
+            <div class="product-bottom"><div><strong class="price">{{ formatMoney(product.price) }}</strong><small class="stock-copy">{{ product.stock_quantity }} em estoque</small></div>
+              @if (isAdmin()) { <button class="edit-button" type="button" (click)="openEdit(product)">Editar</button> }
+              @else if (cart()[product.id]) { <div class="quantity-control"><button type="button" [attr.aria-label]="'Remover uma unidade de ' + product.name" (click)="changeQuantity(product, -1)">−</button><strong>{{ cart()[product.id] }}</strong><button type="button" [disabled]="cart()[product.id] >= product.stock_quantity" [attr.aria-label]="'Adicionar uma unidade de ' + product.name" (click)="changeQuantity(product, 1)">＋</button></div> }
+              @else { <button class="add-button" type="button" [disabled]="!product.is_active || product.stock_quantity < 1" (click)="addToCart(product)"><span>＋</span> Adicionar</button> }
+            </div>
+            @if (isAdmin()) { <button class="product-state-button" type="button" [disabled]="busy()" (click)="toggleProductActive(product)">{{ product.is_active ? 'Desativar produto' : 'Reativar produto' }}</button> }
+          </div>
+        </article>
+      }
+    </div>
+  }
+
+  @if (!isAdmin() && cartCount > 0) {
+    <aside class="cart-summary"><div class="cart-copy"><strong>Seu carrinho</strong><small>{{ cartCount }} {{ cartCount === 1 ? 'item' : 'itens' }} · {{ formatMoney(cartTotal) }}</small></div><button class="checkout-button" type="button" [disabled]="busy()" (click)="checkout()">{{ busy() ? 'Preparando…' : 'Continuar para pagamento' }} <span>→</span></button></aside>
+  }
+
+  @if (editorOpen()) {
+    <div class="modal-backdrop" (click)="editorOpen.set(false)">
+      <section class="modal product-modal" role="dialog" aria-modal="true" aria-labelledby="product-modal-title" (click)="$event.stopPropagation()">
+        <header class="modal-heading"><div><p class="eyebrow">CATÁLOGO</p><h2 id="product-modal-title">{{ draft().id ? 'Editar produto' : 'Novo produto' }}</h2></div><button class="close-button" type="button" aria-label="Fechar" (click)="editorOpen.set(false)">×</button></header>
+        <div class="form-grid">
+          <label class="field field--wide">Nome do produto<input [ngModel]="draft().name" (ngModelChange)="updateDraft('name', $event)" placeholder="Ex.: Café moído" /></label>
+          <label class="field">Categoria<select [ngModel]="draft().category_id" (ngModelChange)="updateDraft('category_id', $event)"><option value="">Sem categoria</option>@for (category of categories(); track category.id) { @if (category.is_active) { <option [value]="category.id">{{ category.name }}</option> } }</select></label>
+          <label class="field">Preço (R$)<input type="number" min="0" step="0.01" [ngModel]="draft().price" (ngModelChange)="updateDraft('price', $event === '' ? null : +$event)" placeholder="0,00" /></label>
+          <label class="field">Estoque<input type="number" min="0" step="1" [ngModel]="draft().stock_quantity" (ngModelChange)="updateDraft('stock_quantity', $event === '' ? null : +$event)" /></label>
+          <label class="field field--wide">Descrição<textarea rows="3" [ngModel]="draft().description" (ngModelChange)="updateDraft('description', $event)" placeholder="Conte um pouco sobre o produto"></textarea></label>
+          <div class="field field--wide"><span class="field-label">Foto do produto</span><label class="upload-box"><input type="file" accept="image/*" (change)="onImageSelected($event)" /><span>↑</span><span><strong>Escolher imagem</strong><small>PNG, JPG ou WEBP · até 2 MB</small></span></label>
+            @if (draft().image_url) { <div class="image-preview"><img [src]="draft().image_url" alt="Prévia da foto do produto" /><button type="button" (click)="updateDraft('image_url', '')">Remover foto</button></div> }
+            <small class="storage-note">A imagem será salva como Base64 no campo image_url.</small>
+          </div>
+        </div>
+        <footer class="modal-footer"><button class="secondary-button" type="button" (click)="editorOpen.set(false)">Cancelar</button><button class="primary-button" type="button" [disabled]="busy()" (click)="saveProduct()">{{ busy() ? 'Salvando…' : 'Salvar produto' }}</button></footer>
+      </section>
+    </div>
+  }
+
+  @if (categoryManagerOpen()) {
+    <div class="modal-backdrop" (click)="categoryManagerOpen.set(false)">
+      <section class="modal category-modal" role="dialog" aria-modal="true" aria-labelledby="category-modal-title" (click)="$event.stopPropagation()">
+        <header class="modal-heading"><div><p class="eyebrow">ORGANIZAÇÃO</p><h2 id="category-modal-title">Categorias</h2></div><button class="close-button" type="button" aria-label="Fechar" (click)="categoryManagerOpen.set(false)">×</button></header>
+        <div class="new-category"><input aria-label="Nome da nova categoria" placeholder="Nome da categoria" [ngModel]="newCategoryName()" (ngModelChange)="newCategoryName.set($event)" (keydown.enter)="createCategory()" /><button class="primary-button" type="button" [disabled]="busy() || !newCategoryName().trim()" (click)="createCategory()">Adicionar</button></div>
+        <div class="category-list">@for (category of categories(); track category.id) { <div class="category-row">@if (editingCategoryId() === category.id) { <input class="category-edit-input" [ngModel]="editingCategoryName()" (ngModelChange)="editingCategoryName.set($event)" (keydown.enter)="saveCategoryName(category)" /> } @else { <span>{{ category.name }}</span> }<span class="category-status" [class.category-status--off]="!category.is_active">{{ category.is_active ? 'Ativa' : 'Inativa' }}</span>@if (editingCategoryId() === category.id) { <div class="category-edit-actions"><button type="button" [disabled]="busy()" (click)="saveCategoryName(category)">Salvar</button><button type="button" (click)="editingCategoryId.set(null)">Cancelar</button></div> } @else { <div class="category-edit-actions"><button type="button" [disabled]="busy()" (click)="startCategoryEdit(category)">Editar</button><button type="button" [disabled]="busy()" (click)="toggleCategory(category)">{{ category.is_active ? 'Desativar' : 'Reativar' }}</button></div> }</div> } @empty { <p class="empty-category">Nenhuma categoria cadastrada.</p> }</div>
+      </section>
+    </div>
+  }
+</section>

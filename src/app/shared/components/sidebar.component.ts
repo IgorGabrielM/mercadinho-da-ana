@@ -1,0 +1,224 @@
+// src/app/shared/components/sidebar/sidebar.component.ts
+import { Component, input, signal } from '@angular/core';
+import { RouterLink, RouterLinkActive } from '@angular/router';
+
+export interface NavItem {
+    label: string;
+    route: string;
+    exact?: boolean;
+}
+
+@Component({
+    selector: 'app-sidebar',
+    standalone: true,
+    imports: [RouterLink, RouterLinkActive],
+    template: `
+    <button
+      type="button"
+      class="sidebar__mobile-toggle"
+      [attr.aria-expanded]="isMobileOpen()"
+      aria-controls="main-navigation"
+      [attr.aria-label]="isMobileOpen() ? 'Fechar menu' : 'Abrir menu'"
+      (click)="toggleMobile()"
+    >
+      @if (isMobileOpen()) { <span aria-hidden="true">×</span> } @else { <span aria-hidden="true">☰</span> }
+    </button>
+
+    @if (isMobileOpen()) {
+      <button class="sidebar__backdrop" type="button" aria-label="Fechar menu" (click)="closeMobile()"></button>
+    }
+
+    <aside
+      class="sidebar"
+      [class.sidebar--collapsed]="isCollapsed()"
+      [class.sidebar--mobile-open]="isMobileOpen()"
+      id="main-navigation"
+      aria-label="Menu principal"
+    >
+      <div class="sidebar__header">
+        @if (!isCollapsed()) {
+          <span class="sidebar__brand">{{ brandName() }}</span>
+        }
+        <button
+          type="button"
+          class="sidebar__toggle"
+          [attr.aria-expanded]="!isCollapsed()"
+          aria-label="Alternar menu lateral"
+          (click)="toggle()"
+        >
+          {{ isCollapsed() ? '»' : '«' }}
+        </button>
+      </div>
+
+      <nav class="sidebar__nav">
+        @for (item of items(); track item.route) {
+          <a
+            [routerLink]="item.route"
+            routerLinkActive="is-active"
+            [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
+            class="nav-item"
+            (click)="closeMobile()"
+          >
+            @if (!isCollapsed()) {
+              <span>{{ item.label }}</span>
+            }
+          </a>
+        }
+      </nav>
+    </aside>
+  `,
+    styles: [`
+    .sidebar {
+      width: 15rem;
+      min-height: 100dvh;
+      background-color: #111827;
+      color: #f9fafb;
+      padding: 1rem 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      transition: width 0.2s ease;
+      flex-shrink: 0;
+      z-index: 1001;
+    }
+
+    .sidebar--collapsed {
+      width: 4rem;
+    }
+
+    .sidebar__header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .sidebar__brand {
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .sidebar__toggle {
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: transparent;
+      color: inherit;
+      border-radius: 0.375rem;
+      cursor: pointer;
+      padding: 0.25rem 0.5rem;
+    }
+
+    .sidebar__nav {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      padding: 0.625rem 0.75rem;
+      border-radius: 0.375rem;
+      color: #d1d5db;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .nav-item:hover {
+      background-color: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+    }
+
+    .nav-item.is-active {
+      background-color: #2563eb;
+      color: #ffffff;
+      font-weight: 500;
+    }
+
+    .sidebar__mobile-toggle,
+    .sidebar__backdrop {
+      display: none;
+    }
+
+    @media (max-width: 767px) {
+      .sidebar__mobile-toggle {
+        position: fixed;
+        z-index: 1003;
+        top: 0.75rem;
+        left: 0.75rem;
+        display: grid;
+        width: 2.75rem;
+        height: 2.75rem;
+        place-items: center;
+        border: 1px solid #dce6df;
+        border-radius: 0.75rem;
+        background: #ffffff;
+        color: #214c37;
+        box-shadow: 0 4px 14px rgba(24, 55, 37, 0.14);
+        cursor: pointer;
+        font-size: 1.25rem;
+      }
+
+      .sidebar__backdrop {
+        position: fixed;
+        z-index: 999;
+        inset: 0;
+        display: block;
+        border: 0;
+        background: rgba(17, 24, 39, 0.4);
+      }
+
+      .sidebar {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 16rem;
+        min-height: 100dvh;
+        transform: translateX(-100%);
+        transition: transform 0.22s ease;
+        box-shadow: 8px 0 28px rgba(0, 0, 0, 0.16);
+      }
+
+      .sidebar.sidebar--collapsed {
+        width: 16rem;
+      }
+
+      .sidebar.sidebar--mobile-open {
+        transform: translateX(0);
+      }
+
+      .sidebar__toggle {
+        display: none;
+      }
+
+      .sidebar .sidebar__brand,
+      .sidebar .nav-item span {
+        display: inline;
+      }
+
+      .sidebar .nav-item {
+        min-height: 2.75rem;
+      }
+    }
+  `]
+})
+export class SidebarComponent {
+    readonly brandName = input('Meu App');
+    readonly items = input<NavItem[]>([]);
+    protected readonly isCollapsed = signal(false);
+    protected readonly isMobileOpen = signal(false);
+
+    protected toggle(): void {
+        this.isCollapsed.update((value) => !value);
+    }
+
+    protected toggleMobile(): void {
+        if (!this.isMobileOpen()) this.isCollapsed.set(false);
+        this.isMobileOpen.update((value) => !value);
+    }
+
+    protected closeMobile(): void {
+        this.isMobileOpen.set(false);
+    }
+}

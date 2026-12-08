@@ -141,6 +141,34 @@ export class AuthService {
     return data.user;
   }
 
+  async getCurrentUserRole(): Promise<UserProfile['role'] | null> {
+    const user = await this.getCurrentUser();
+    if (!user) return null;
+
+    const { data, error } = await this.supabaseService.client
+      .from('profiles')
+      .select('role')
+      .eq('id', user.id)
+      .single();
+
+    if (error || !data) return null;
+    return data.role as UserProfile['role'];
+  }
+
+  async getCurrentProfile(): Promise<UserProfile | null> {
+    const user = await this.getCurrentUser();
+    if (!user) return null;
+
+    const { data, error } = await this.supabaseService.client
+      .from('profiles')
+      .select('id, full_name, phone, role, is_active')
+      .eq('id', user.id)
+      .single();
+
+    if (error || !data) return null;
+    return data as UserProfile;
+  }
+
   async getCurrentSession() {
     const { data, error } =
         await this.supabaseService.client.auth.getSession();

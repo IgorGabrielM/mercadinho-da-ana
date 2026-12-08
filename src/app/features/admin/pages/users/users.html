@@ -1,0 +1,48 @@
+<section class="users-page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">ADMINISTRAÇÃO</p>
+      <h1>Usuários</h1>
+      <p class="subtitle">Gerencie os acessos e acompanhe as contas do mercadinho.</p>
+    </div>
+    <span class="user-count">{{ users().length }} {{ users().length === 1 ? 'usuário' : 'usuários' }}</span>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="notice notice--error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  <div class="users-card">
+    <div class="table-heading"><span>Cadastro</span><span>Perfil</span><span>Acesso</span><span>Ações</span></div>
+    @if (loading()) {
+      <div class="empty-state">Carregando usuários…</div>
+    } @else if (users().length === 0) {
+      <div class="empty-state">Nenhum usuário encontrado.</div>
+    } @else {
+      @for (user of users(); track user.id) {
+        <article class="user-entry">
+          <div class="user-row">
+            <button class="expand-button" type="button" [attr.aria-expanded]="expandedUserId() === user.id"
+              [attr.aria-label]="(expandedUserId() === user.id ? 'Recolher' : 'Expandir') + ' fiado de ' + user.full_name"
+              (click)="toggleExpanded(user.id)">
+              <svg [class.rotated]="expandedUserId() === user.id" viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 6 6-6 6" /></svg>
+            </button>
+            <div class="identity"><span class="avatar">{{ user.full_name.slice(0, 1).toUpperCase() }}</span><div><strong>{{ user.full_name }}</strong><small>{{ user.phone || 'Telefone não informado' }}</small></div></div>
+            <div class="role-cell">
+              <label class="visually-hidden" [for]="'role-' + user.id">Perfil de {{ user.full_name }}</label>
+              <select [id]="'role-' + user.id" [value]="user.role" [disabled]="isSelf(user) || busyUserId() === user.id" (change)="changeRole(user, $any($event.target).value)">
+                <option value="employee">Funcionário</option><option value="admin">Administrador</option>
+              </select>
+            </div>
+            <div><span class="status" [class.status--inactive]="!user.is_active"><i></i>{{ user.is_active ? 'Ativo' : 'Bloqueado' }}</span></div>
+            <div class="actions"><button type="button" class="access-button" [class.access-button--activate]="!user.is_active" [disabled]="isSelf(user) || busyUserId() === user.id" (click)="toggleActive(user)">{{ user.is_active ? 'Bloquear' : 'Reativar' }}</button></div>
+          </div>
+          @if (expandedUserId() === user.id) {
+            <div class="fiado-panel"><div><strong>Fiado</strong><p>O histórico de fiado será exibido aqui.</p></div><span class="fiado-value">Fonte de dados não configurada</span></div>
+          }
+        </article>
+      }
+    }
+  </div>
+  <p class="self-note">Por segurança, seu próprio perfil e acesso não podem ser alterados nesta tela.</p>
+</section>

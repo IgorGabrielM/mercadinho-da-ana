@@ -74,6 +74,7 @@ O estoque é controlado diretamente pelo campo `stock_quantity` da tabela `produ
 - Administradores poderão atualizar as quantidades.
 - O sistema deverá alertar quando o estoque atingir 5 unidades ou menos.
 
+
 ### 🛠️ Tecnologias
 
 - Angular

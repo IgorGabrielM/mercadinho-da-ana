@@ -45,9 +45,9 @@ export class Login {
         const { email, password } = this.loginForm.getRawValue();
 
         try {
-            await this.authService.login(email, password);
+            const profile = await this.authService.login(email, password);
 
-            await this.router.navigate(['/checkout-teste']);
+            await this.router.navigate([profile.role === 'admin' ? '/dashboard' : '/checkout-teste']);
         } catch (error) {
             this.errorMessage =
                 error instanceof Error

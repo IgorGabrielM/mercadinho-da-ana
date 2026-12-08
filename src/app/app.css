@@ -1,0 +1,16 @@
+.layout {
+    display: flex;
+    min-height: 100dvh;
+}
+
+.layout__content {
+    flex: 1;
+    padding: 1.5rem;
+    min-width: 0;
+}
+
+@media (max-width: 767px) {
+    .layout__content {
+        padding: 4.25rem 1rem 1rem;
+    }
+}

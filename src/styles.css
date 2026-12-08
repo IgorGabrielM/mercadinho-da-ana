@@ -1,5 +1,8 @@
 @import "tailwindcss";
 @import "./theme/colors.css";
+@import "./app/features/admin/pages/dashboard/dashboard.css";
+@import "./app/features/products/pages/products/products.css";
+@import "./app/features/admin/pages/inventory/inventory.css";
 
 @layer base {
   html {
