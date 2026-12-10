@@ -8,6 +8,9 @@ import { adminGuard } from './core/guards/admin.guard';
 import { AdminDashboardPage } from './features/admin/pages/dashboard/dashboard';
 import { ProductsPage } from './features/products/pages/products/products';
 import { AdminInventoryPage } from './features/admin/pages/inventory/inventory';
+import { MyCreditPage } from './features/credit/pages/my-credit/my-credit';
+import { ForgotPassword } from './features/auth/components/forgot-password/forgot-password';
+import { ResetPassword } from './features/auth/components/reset-password/reset-password';
 
 export const routes: Routes = [
     {
@@ -22,6 +25,14 @@ export const routes: Routes = [
     {
         path: 'register',
         component: Register
+    },
+    {
+        path: 'esqueci-senha',
+        component: ForgotPassword
+    },
+    {
+        path: 'redefinir-senha',
+        component: ResetPassword
     },
     {
         path: 'checkout-teste',
@@ -40,7 +51,11 @@ export const routes: Routes = [
     },
     {
         path: 'produtos',
-        component: ProductsPage,
+        component: ProductsPage
+    },
+    {
+        path: 'meu-fiado',
+        component: MyCreditPage,
         canActivate: [authGuard]
     },
     {

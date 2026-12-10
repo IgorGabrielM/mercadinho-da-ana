@@ -1,0 +1,133 @@
+<section class="my-credit-page">
+  <header class="credit-page-header">
+    <div>
+      <p class="credit-eyebrow">MINHA CONTA</p>
+      <h1>Meu Fiado</h1>
+      <p class="credit-subtitle">Acompanhe suas compras, vencimentos e pagamentos.</p>
+    </div>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="credit-error" role="alert"><span>{{ errorMessage() }}</span><button type="button" (click)="refresh()">Tentar novamente</button></div>
+  }
+  @if (paymentNotice()) {
+    <div class="credit-payment-notice" role="status">
+      <span>{{ paymentNotice() }}</span>
+      @if (pendingCheckoutUrl()) {
+        <button type="button" [disabled]="paymentBusy()" (click)="resumeSavedCheckout()">
+          @if (paymentBusy()) { <span class="credit-payment-spinner" aria-hidden="true"></span> Preparando… }
+          @else { Retomar pagamento <span aria-hidden="true">→</span> }
+        </button>
+      }
+    </div>
+  }
+  @if (paymentError()) { <div class="credit-payment-error" role="alert">{{ paymentError() }}</div> }
+
+  <section class="credit-metrics" aria-label="Resumo do fiado">
+    <article class="credit-metric"><span class="credit-metric-icon credit-metric-icon--open">◷</span><div><small>Total em aberto</small><strong>{{ loading() ? '…' : formatMoney(totalOpen) }}</strong></div></article>
+    <article class="credit-metric"><span class="credit-metric-icon credit-metric-icon--paid">✓</span><div><small>Total já pago</small><strong>{{ loading() ? '…' : formatMoney(totalPaid) }}</strong></div></article>
+    <article class="credit-metric"><span class="credit-metric-icon credit-metric-icon--late">!</span><div><small>Total vencido</small><strong>{{ loading() ? '…' : formatMoney(totalOverdue) }}</strong></div></article>
+    <article class="credit-metric credit-metric--next"><span class="credit-metric-icon credit-metric-icon--next">⌁</span><div><small>Próximo vencimento</small><strong>{{ loading() ? '…' : nextDueDate ? formatDate(nextDueDate) : 'Nenhum pendente' }}</strong><small class="credit-next-amount">{{ loading() ? '' : nextDueDate ? formatMoney(nextDueBalance) + ' em aberto' : 'Sem vencimentos futuros' }}</small></div></article>
+  </section>
+
+  <div class="credit-list-heading"><div><h2>Compras por vencimento</h2><p>Marque uma ou mais compras para pagar o saldo integral de cada uma.</p></div><span class="credit-count">{{ purchases().length }} {{ purchases().length === 1 ? 'compra' : 'compras' }}</span></div>
+
+  @if (loading()) {
+    <div class="credit-state" role="status"><span class="credit-spinner"></span><strong>Carregando seu fiado…</strong></div>
+  } @else if (!errorMessage() && !purchases().length) {
+    <div class="credit-state credit-empty"><span aria-hidden="true">◷</span><strong>Você ainda não tem compras no fiado</strong><small>Suas compras e pagamentos aparecerão aqui.</small></div>
+  } @else if (!errorMessage()) {
+    <div class="credit-groups">
+      @for (group of dueGroups; track group.dueDate) {
+        <section class="credit-due-group">
+          <header class="credit-due-heading">
+            <div class="credit-due-title"><span class="credit-calendar-icon" aria-hidden="true">▦</span><div><small>VENCIMENTO</small><h3>{{ formatDate(group.dueDate) }}</h3></div></div>
+            <div class="credit-due-totals">
+              <div><small>Original</small><strong>{{ formatMoney(group.originalAmount) }}</strong></div>
+              <div><small>Pago</small><strong>{{ formatMoney(group.paidAmount) }}</strong></div>
+              <div><small>Em aberto</small><strong>{{ formatMoney(group.balance) }}</strong></div>
+              <span class="credit-count">{{ group.purchases.length }} {{ group.purchases.length === 1 ? 'compra' : 'compras' }}</span>
+              <button class="credit-group-select" type="button" [disabled]="!hasAvailablePayments(group) || paymentBusy()" (click)="toggleDueGroupPayments(group)"><span aria-hidden="true">{{ isDueGroupSelected(group) ? '✓' : '+' }}</span>{{ isDueGroupSelected(group) ? 'Limpar seleção' : 'Selecionar todas disponíveis' }}</button>
+            </div>
+          </header>
+          <div class="credit-purchase-list">
+            @for (purchase of group.purchases; track purchase.id) {
+              <article class="credit-choice-entry" [class.credit-choice-entry--selected]="isPaymentSelected(purchase.id)">
+                <label class="credit-choice-selector" [class.credit-choice-selector--disabled]="!canSelectPurchase(purchase) || paymentBusy()" [class.credit-choice-selector--selected]="isPaymentSelected(purchase.id)">
+                  <input type="checkbox" [checked]="isPaymentSelected(purchase.id)" [disabled]="!canSelectPurchase(purchase) || paymentBusy()" (change)="togglePurchasePayment(purchase, $any($event.target).checked)" [attr.aria-label]="'Selecionar pagamento integral de ' + formatMoney(balance(purchase))" />
+                  <span class="credit-choice-checkmark" aria-hidden="true">✓</span>
+                </label>
+                <div class="credit-choice-content">
+                  <div class="credit-choice-topline">
+                    <div class="credit-choice-purchase"><span class="credit-purchase-mark" aria-hidden="true">🧾</span><div><strong>Compra de {{ formatDate(purchase.purchase_date) }}</strong><small>Pedido {{ purchase.order_id.slice(0, 8) }}</small></div></div>
+                    <div class="credit-choice-tags">
+                      <span class="credit-status" [class.credit-status--paid]="status(purchase) === 'paid'" [class.credit-status--partial]="status(purchase) === 'partial'">{{ status(purchase) === 'paid' ? 'Quitada' : status(purchase) === 'partial' ? 'Parcial' : 'Em aberto' }}</span>
+                      @if (isOverdue(purchase)) { <span class="credit-overdue-tag">Vencida</span> }
+                      @if (pendingPaymentAmount(purchase) > 0) { <span class="credit-processing-tag">Pagamento em andamento</span> }
+                    </div>
+                  </div>
+                  <div class="credit-choice-amounts">
+                    <span><small>Valor original</small><strong>{{ formatMoney(purchase.total_amount) }}</strong></span>
+                    <span><small>Já pago</small><strong>{{ formatMoney(paidAmount(purchase)) }}</strong></span>
+                    <span class="credit-choice-balance"><small>{{ status(purchase) === 'paid' ? 'Saldo' : 'Pagar valor integral' }}</small><strong>{{ formatMoney(balance(purchase)) }}</strong></span>
+                  </div>
+                  @if (pendingPaymentAmount(purchase) > 0) {
+                    <div class="credit-choice-note">
+                      <span>O saldo segue reservado. Ao retomar, o link válido é reutilizado; após expirar, um novo é criado com seu cadastro.</span>
+                      @if (pendingCheckout(purchase); as pendingPayment) {
+                        <button class="credit-resume-button" type="button" [disabled]="paymentBusy()" (click)="resumePendingPayment(pendingPayment)">
+                          @if (paymentBusy()) { <span class="credit-payment-spinner" aria-hidden="true"></span> Preparando… }
+                          @else { Retomar pagamento <span aria-hidden="true">→</span> }
+                        </button>
+                      } @else {
+                        <small>Link indisponível para retomada. Atualize a página ou fale com o administrador.</small>
+                      }
+                    </div>
+                  }
+                </div>
+                <button class="credit-details-link" type="button" (click)="openDetails(purchase)" [attr.aria-label]="'Ver detalhes da compra de ' + formatMoney(purchase.total_amount)">Detalhes <span aria-hidden="true">↗</span></button>
+              </article>
+            }
+          </div>
+        </section>
+      }
+    </div>
+  }
+
+  @if (selectedPurchaseCount > 0 || paymentBusy()) {
+    <aside class="credit-payment-summary" aria-live="polite">
+      <div><small>{{ selectedPurchaseCount }} {{ selectedPurchaseCount === 1 ? 'compra selecionada' : 'compras selecionadas' }}</small><strong>{{ formatMoney(selectedPaymentTotal) }}</strong></div>
+      <button type="button" [disabled]="paymentBusy() || !canStartPayment" (click)="startPayment()">
+        @if (paymentBusy()) { <span class="credit-payment-spinner" aria-hidden="true"></span> Gerando link… }
+        @else { Ir para pagamento <span aria-hidden="true">→</span> }
+      </button>
+    </aside>
+  }
+
+  @if (selectedPurchase(); as purchase) {
+    <div class="credit-modal-backdrop" (click)="closeDetails()">
+      <section class="credit-detail-modal" role="dialog" aria-modal="true" aria-labelledby="credit-detail-title" (click)="$event.stopPropagation()">
+        <header class="credit-modal-heading">
+          <div><p class="credit-eyebrow">DETALHES DA COMPRA</p><h2 id="credit-detail-title">Compra de {{ formatDate(purchase.purchase_date) }}</h2><small>Pedido {{ purchase.order_id.slice(0, 8) }}</small></div>
+          <button class="credit-close-button" type="button" aria-label="Fechar detalhes" (click)="closeDetails()">×</button>
+        </header>
+        <div class="credit-detail-dates"><div><small>Data da compra</small><strong>{{ formatDate(purchase.purchase_date) }}</strong></div><div><small>Vencimento</small><strong>{{ formatDate(purchase.due_date) }}</strong></div></div>
+        <div class="credit-detail-section"><h3>Produtos</h3>
+          @if (detailLoading()) { <div class="credit-detail-state">Carregando produtos…</div> }
+          @else if (detailError()) { <div class="credit-detail-error" role="alert">{{ detailError() }}</div> }
+          @else if (!selectedItems().length) { <div class="credit-detail-state">Nenhum item encontrado nesta compra.</div> }
+          @else {
+            <div class="credit-table-wrap"><table class="credit-items-table"><thead><tr><th>Produto</th><th>Qtd.</th><th>Preço unitário</th><th>Subtotal</th></tr></thead><tbody>@for (item of selectedItems(); track item.id) { <tr><td>{{ item.product_name }}</td><td>{{ item.quantity }}</td><td>{{ formatMoney(item.unit_price) }}</td><td>{{ formatMoney(item.subtotal) }}</td></tr> }</tbody></table></div>
+          }
+        </div>
+        <div class="credit-detail-section"><h3>Pagamentos vinculados</h3>
+          @if (linkedPayments.length) {
+            <div class="credit-payment-list">@for (entry of linkedPayments; track entry.payment.id + '-' + entry.allocatedAmount) { <article class="credit-payment-row"><div><strong>{{ formatDate(entry.payment.payment_date) }} · {{ paymentMethodLabel(entry.payment.payment_method) }}</strong><small>{{ paymentStatusLabel(entry.payment.status) }}@if (entry.payment.notes) { · {{ entry.payment.notes }} }</small></div><b>{{ formatMoney(entry.allocatedAmount) }}</b></article> }</div>
+          } @else { <div class="credit-detail-state">Ainda não há pagamentos vinculados a esta compra.</div> }
+        </div>
+        <dl class="credit-detail-totals"><div><dt>Valor total da compra</dt><dd>{{ formatMoney(purchase.total_amount) }}</dd></div><div><dt>Pago</dt><dd>{{ formatMoney(paidAmount(purchase)) }}</dd></div><div class="credit-detail-balance"><dt>Saldo restante</dt><dd>{{ formatMoney(balance(purchase)) }}</dd></div></dl>
+        <footer class="credit-modal-footer"><button type="button" (click)="closeDetails()">Fechar</button></footer>
+      </section>
+    </div>
+  }
+</section>

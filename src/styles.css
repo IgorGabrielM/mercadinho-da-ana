@@ -3,6 +3,7 @@
 @import "./app/features/admin/pages/dashboard/dashboard.css";
 @import "./app/features/products/pages/products/products.css";
 @import "./app/features/admin/pages/inventory/inventory.css";
+@import "./app/features/credit/pages/my-credit/my-credit.css";
 
 @layer base {
   html {

@@ -1,8 +1,10 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { AuthService } from '../../../auth/services/auth.service';
-import { CheckoutItem, CheckoutService } from '../../../checkout/services/checkout.service';
+import { CheckoutItem, CheckoutService, CreditPurchaseResponse } from '../../../checkout/services/checkout.service';
+import { ProductCardComponent } from '../../components/product-card/product-card';
 import { CategoryRecord, ProductRecord, ProductsService } from '../../services/products.service';
 
 interface ProductDraft {
@@ -19,21 +21,26 @@ interface ProductDraft {
 @Component({
   selector: 'app-products-page',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ProductCardComponent],
   templateUrl: './products.html'
 })
 export class ProductsPage {
   private readonly auth = inject(AuthService);
   private readonly productsService = inject(ProductsService);
   private readonly checkoutService = inject(CheckoutService);
+  private readonly router = inject(Router);
   protected readonly loading = signal(true);
   protected readonly busy = signal(false);
   protected readonly errorMessage = signal('');
   protected readonly successMessage = signal('');
   protected readonly isAdmin = signal(false);
+  protected readonly isGuest = signal(false);
   protected readonly products = signal<ProductRecord[]>([]);
   protected readonly categories = signal<CategoryRecord[]>([]);
   protected readonly cart = signal<Record<string, number>>({});
+  protected readonly paymentChoiceOpen = signal(false);
+  protected readonly selectedPaymentChoice = signal<'now' | 'credit' | null>(null);
+  protected readonly creditConfirmation = signal<CreditPurchaseResponse | null>(null);
   protected readonly search = signal('');
   protected readonly categoryFilter = signal('all');
   protected readonly editorOpen = signal(false);
@@ -49,12 +56,14 @@ export class ProductsPage {
     this.loading.set(true);
     this.errorMessage.set('');
     try {
-      const profile = await this.auth.getCurrentProfile();
-      if (!profile?.is_active) throw new Error('Sua sessão não está ativa. Entre novamente.');
-      this.isAdmin.set(profile.role === 'admin');
+      const session = await this.auth.getCurrentSession();
+      const profile = session ? await this.auth.getCurrentProfile() : null;
+      if (session && !profile?.is_active) throw new Error('Sua sessão não está ativa. Entre novamente.');
+      this.isGuest.set(!session);
+      this.isAdmin.set(profile?.role === 'admin');
       const [products, categories] = await Promise.all([
-        this.productsService.listProducts(profile.role === 'admin'),
-        this.productsService.listCategories(profile.role === 'admin')
+        this.productsService.listProducts(profile?.role === 'admin'),
+        this.productsService.listCategories(profile?.role === 'admin')
       ]);
       this.products.set(products);
       this.categories.set(categories);
@@ -70,7 +79,7 @@ export class ProductsPage {
         (product.description ?? '').toLocaleLowerCase('pt-BR').includes(search);
       const matchesCategory = this.categoryFilter() === 'all' || product.category_id === this.categoryFilter();
       return matchesSearch && matchesCategory;
-    });
+    }).sort((first, second) => Number(second.stock_quantity > 0) - Number(first.stock_quantity > 0));
   }
 
   protected categoryName(categoryId: string | null): string {
@@ -97,13 +106,73 @@ export class ProductsPage {
     });
   }
 
+  protected openPaymentChoice(): void {
+    if (!this.cartCount || this.busy()) return;
+    if (this.isGuest()) {
+      void this.checkout();
+      return;
+    }
+    this.selectedPaymentChoice.set('now');
+    this.paymentChoiceOpen.set(true);
+  }
+
+  protected async confirmPaymentChoice(): Promise<void> {
+    if (this.selectedPaymentChoice() === 'now') {
+      await this.checkout();
+      return;
+    }
+    if (this.selectedPaymentChoice() !== 'credit' || this.busy() || !this.cartCount) return;
+
+    this.busy.set(true);
+    this.errorMessage.set('');
+    this.successMessage.set('');
+    try {
+      const items: CheckoutItem[] = Object.entries(this.cart()).map(([product_id, quantity]) => ({ product_id, quantity }));
+      const purchase = await this.checkoutService.createCreditPurchase(items);
+      this.paymentChoiceOpen.set(false);
+      this.creditConfirmation.set(purchase);
+      this.cart.set({});
+
+      if (localStorage.getItem('logoutAutomatic') === 'true') {
+        try {
+          await this.auth.logout();
+        } finally {
+          await this.router.navigateByUrl('/login');
+        }
+        return;
+      }
+
+      try {
+        this.products.set(await this.productsService.listProducts(false));
+      } catch {
+        this.errorMessage.set('A compra foi registrada, mas não foi possível atualizar o catálogo. Atualize a página.');
+      }
+    } catch (error) {
+      this.errorMessage.set(error instanceof Error ? error.message : 'Não foi possível registrar a compra fiado.');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected formatPurchaseDate(value: string): string {
+    const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    const date = dateOnly
+      ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
+      : new Date(value);
+    if (Number.isNaN(date.getTime())) return value;
+    return new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }).format(date);
+  }
+
   protected async checkout(): Promise<void> {
     if (this.busy() || !this.cartCount) return;
+    this.paymentChoiceOpen.set(false);
     this.busy.set(true);
     this.errorMessage.set('');
     try {
       const items: CheckoutItem[] = Object.entries(this.cart()).map(([product_id, quantity]) => ({ product_id, quantity }));
-      const result = await this.checkoutService.createCheckout(items);
+      const result = this.isGuest()
+        ? await this.checkoutService.createGuestCheckout(items)
+        : await this.checkoutService.createCheckout(items);
       window.location.href = result.checkout_url;
     } catch (error) {
       this.errorMessage.set(error instanceof Error ? error.message : 'Não foi possível iniciar o pagamento.');

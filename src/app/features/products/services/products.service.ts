@@ -26,7 +26,7 @@ export class ProductsService {
     let query = this.supabaseService.client.from('products')
       .select('id, category_id, name, description, price, image_url, stock_quantity, is_active')
       .order('name');
-    if (!admin) query = query.eq('is_active', true).gt('stock_quantity', 0);
+    if (!admin) query = query.eq('is_active', true);
     const { data, error } = await query;
     if (error) throw new Error(error.message || 'Não foi possível carregar os produtos.');
     return (data ?? []) as ProductRecord[];

@@ -3,7 +3,9 @@
 <app-global-loader />
 
 <div class="layout">
-    <app-sidebar brandName="Mercadinho da ana" [items]="menuItems" />
+    @if (showSidebar()) {
+        <app-sidebar brandName="Mercadinho da ana" [items]="menuItems" />
+    }
 
     <main class="layout__content">
         <router-outlet />

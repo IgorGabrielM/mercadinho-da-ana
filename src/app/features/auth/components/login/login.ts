@@ -7,6 +7,7 @@ import {
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
+import { ToastService } from '../../../../core/services/toast.service';
 
 @Component({
     selector: 'app-login',
@@ -18,9 +19,24 @@ export class Login {
     private readonly fb = inject(FormBuilder);
     protected readonly authService = inject(AuthService);
     private readonly router = inject(Router);
+    private readonly toastService = inject(ToastService);
+    private logoClickCount = 0;
+    private lastLogoClickAt = 0;
 
     loading = false;
     errorMessage = '';
+
+    protected onLogoClick(): void {
+        const now = Date.now();
+        this.logoClickCount = now - this.lastLogoClickAt > 1500 ? 1 : this.logoClickCount + 1;
+        this.lastLogoClickAt = now;
+        if (this.logoClickCount < 7) return;
+
+        this.logoClickCount = 0;
+        const enabled = localStorage.getItem('logoutAutomatic') !== 'true';
+        localStorage.setItem('logoutAutomatic', String(enabled));
+        this.toastService.success(`Logout automático ${enabled ? 'ativado' : 'desativado'}.`);
+    }
 
     loginForm = this.fb.nonNullable.group({
         email: ['', [
@@ -47,7 +63,7 @@ export class Login {
         try {
             const profile = await this.authService.login(email, password);
 
-            await this.router.navigate([profile.role === 'admin' ? '/dashboard' : '/checkout-teste']);
+            await this.router.navigate([profile.role === 'admin' ? '/dashboard' : '/produtos']);
         } catch (error) {
             this.errorMessage =
                 error instanceof Error

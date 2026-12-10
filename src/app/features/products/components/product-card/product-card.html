@@ -1,0 +1,23 @@
+<article class="product-card" [class.product-card--inactive]="!product.is_active || product.stock_quantity < 1">
+  <div class="product-image">
+    @if (product.image_url) { <img [src]="product.image_url" [alt]="product.name" /> }
+    @else { <div class="image-placeholder"><span>✳</span><small>Mercadinho da Ana</small></div> }
+    @if (!product.is_active) { <span class="inactive-tag">Inativo</span> }
+    @else if (product.stock_quantity < 1) { <span class="inactive-tag">Indisponível</span> }
+    @if (isAdmin) { <button class="edit-image-action" type="button" aria-label="Editar produto" (click)="edit.emit(product)">✎</button> }
+  </div>
+  <div class="product-info">
+    <span class="product-category">{{ category }}</span><h2>{{ product.name }}</h2>
+    <p>{{ product.description || 'Produto fresquinho esperando por você.' }}</p>
+    <div class="product-bottom">
+      <div><strong class="price">{{ formatMoney(product.price) }}</strong><small class="stock-copy">{{ product.stock_quantity > 0 ? product.stock_quantity + ' em estoque' : 'Indisponível' }}</small></div>
+      @if (isAdmin) { <button class="edit-button" type="button" (click)="edit.emit(product)">Editar</button> }
+      @else if (quantity > 0) {
+        <div class="quantity-control"><button type="button" [attr.aria-label]="'Remover uma unidade de ' + product.name" (click)="quantityChange.emit({ product, change: -1 })">−</button><strong>{{ quantity }}</strong><button type="button" [disabled]="quantity >= product.stock_quantity" [attr.aria-label]="'Adicionar uma unidade de ' + product.name" (click)="quantityChange.emit({ product, change: 1 })">＋</button></div>
+      } @else {
+        <button class="add-button" type="button" [disabled]="!product.is_active || product.stock_quantity < 1" (click)="add.emit(product)"><span>＋</span> {{ product.stock_quantity < 1 ? 'Indisponível' : 'Adicionar' }}</button>
+      }
+    </div>
+    @if (isAdmin) { <button class="product-state-button" type="button" [disabled]="busy" (click)="activeChange.emit(product)">{{ product.is_active ? 'Desativar produto' : 'Reativar produto' }}</button> }
+  </div>
+</article>

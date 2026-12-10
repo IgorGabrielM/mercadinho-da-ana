@@ -59,6 +59,19 @@ export class AuthService {
     return profile as UserProfile;
   }
 
+  async requestPasswordReset(email: string): Promise<void> {
+    const { error } = await this.supabaseService.client.auth.resetPasswordForEmail(
+      email.trim().toLowerCase(),
+      { redirectTo: `${window.location.origin}/redefinir-senha` }
+    );
+    if (error) throw new Error(error.message);
+  }
+
+  async updatePassword(password: string): Promise<void> {
+    const { error } = await this.supabaseService.client.auth.updateUser({ password });
+    if (error) throw new Error(error.message);
+  }
+
   async register(
       fullName: string,
       email: string,

@@ -1,6 +1,7 @@
 // src/app/shared/components/sidebar/sidebar.component.ts
-import { Component, input, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { Component, inject, input, OnInit, signal } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { AuthService } from '../../features/auth/services/auth.service';
 
 export interface NavItem {
     label: string;
@@ -52,8 +53,9 @@ export interface NavItem {
 
       <nav class="sidebar__nav">
         @for (item of items(); track item.route) {
+          @if (isAdmin() || (item.route !== '/estoque' && item.route !== '/usuarios')) {
           <a
-            [routerLink]="item.route"
+            [routerLink]="item.route === '/dashboard' && !isAdmin() ? '/produtos' : item.route"
             routerLinkActive="is-active"
             [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
             class="nav-item"
@@ -63,8 +65,16 @@ export interface NavItem {
               <span>{{ item.label }}</span>
             }
           </a>
+          }
         }
       </nav>
+      <button type="button" class="nav-item sidebar__logout" (click)="logout()" aria-label="Sair da conta">
+        @if (!isCollapsed()) {
+          <span>Sair</span>
+        } @else {
+          <span aria-hidden="true">↪</span>
+        }
+      </button>
     </aside>
   `,
     styles: [`
@@ -135,6 +145,17 @@ export interface NavItem {
       font-weight: 500;
     }
 
+    .sidebar__logout {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: #d1d5db;
+      cursor: pointer;
+      font: inherit;
+      text-align: left;
+      margin-top: auto;
+    }
+
     .sidebar__mobile-toggle,
     .sidebar__backdrop {
       display: none;
@@ -203,11 +224,23 @@ export interface NavItem {
     }
   `]
 })
-export class SidebarComponent {
+export class SidebarComponent implements OnInit {
+    private readonly authService = inject(AuthService);
+    private readonly router = inject(Router);
     readonly brandName = input('Meu App');
     readonly items = input<NavItem[]>([]);
     protected readonly isCollapsed = signal(false);
     protected readonly isMobileOpen = signal(false);
+    protected readonly isAdmin = signal(false);
+
+    async ngOnInit(): Promise<void> {
+        try {
+            const profile = await this.authService.getCurrentProfile();
+            this.isAdmin.set(profile?.is_active === true && profile.role === 'admin');
+        } catch {
+            this.isAdmin.set(false);
+        }
+    }
 
     protected toggle(): void {
         this.isCollapsed.update((value) => !value);
@@ -220,5 +253,12 @@ export class SidebarComponent {
 
     protected closeMobile(): void {
         this.isMobileOpen.set(false);
+    }
+
+    protected async logout(): Promise<void> {
+        await this.authService.logout();
+        this.isAdmin.set(false);
+        this.closeMobile();
+        await this.router.navigateByUrl('/login');
     }
 }

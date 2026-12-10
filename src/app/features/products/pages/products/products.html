@@ -21,28 +21,43 @@
   @else {
     <div class="product-grid">
       @for (product of visibleProducts; track product.id) {
-        <article class="product-card" [class.product-card--inactive]="!product.is_active">
-          <div class="product-image">
-            @if (product.image_url) { <img [src]="product.image_url" [alt]="product.name" /> }
-            @else { <div class="image-placeholder"><span>✳</span><small>Mercadinho da Ana</small></div> }
-            @if (!product.is_active) { <span class="inactive-tag">Inativo</span> }
-            @if (isAdmin()) { <button class="edit-image-action" type="button" aria-label="Editar produto" (click)="openEdit(product)">✎</button> }
-          </div>
-          <div class="product-info"><span class="product-category">{{ categoryName(product.category_id) }}</span><h2>{{ product.name }}</h2><p>{{ product.description || 'Produto fresquinho esperando por você.' }}</p>
-            <div class="product-bottom"><div><strong class="price">{{ formatMoney(product.price) }}</strong><small class="stock-copy">{{ product.stock_quantity }} em estoque</small></div>
-              @if (isAdmin()) { <button class="edit-button" type="button" (click)="openEdit(product)">Editar</button> }
-              @else if (cart()[product.id]) { <div class="quantity-control"><button type="button" [attr.aria-label]="'Remover uma unidade de ' + product.name" (click)="changeQuantity(product, -1)">−</button><strong>{{ cart()[product.id] }}</strong><button type="button" [disabled]="cart()[product.id] >= product.stock_quantity" [attr.aria-label]="'Adicionar uma unidade de ' + product.name" (click)="changeQuantity(product, 1)">＋</button></div> }
-              @else { <button class="add-button" type="button" [disabled]="!product.is_active || product.stock_quantity < 1" (click)="addToCart(product)"><span>＋</span> Adicionar</button> }
-            </div>
-            @if (isAdmin()) { <button class="product-state-button" type="button" [disabled]="busy()" (click)="toggleProductActive(product)">{{ product.is_active ? 'Desativar produto' : 'Reativar produto' }}</button> }
-          </div>
-        </article>
+        <app-product-card [product]="product" [category]="categoryName(product.category_id)" [isAdmin]="isAdmin()" [quantity]="cart()[product.id] ?? 0" [busy]="busy()"
+          (edit)="openEdit($event)" (add)="addToCart($event)" (quantityChange)="changeQuantity($event.product, $event.change)" (activeChange)="toggleProductActive($event)" />
       }
     </div>
   }
 
   @if (!isAdmin() && cartCount > 0) {
-    <aside class="cart-summary"><div class="cart-copy"><strong>Seu carrinho</strong><small>{{ cartCount }} {{ cartCount === 1 ? 'item' : 'itens' }} · {{ formatMoney(cartTotal) }}</small></div><button class="checkout-button" type="button" [disabled]="busy()" (click)="checkout()">{{ busy() ? 'Preparando…' : 'Continuar para pagamento' }} <span>→</span></button></aside>
+    <aside class="cart-summary"><div class="cart-copy"><strong>Seu carrinho</strong><small>{{ cartCount }} {{ cartCount === 1 ? 'item' : 'itens' }} · {{ formatMoney(cartTotal) }}</small></div><button class="checkout-button" type="button" [disabled]="busy()" (click)="openPaymentChoice()">Continuar <span>→</span></button></aside>
+  }
+
+  @if (paymentChoiceOpen()) {
+    <div class="modal-backdrop" (click)="paymentChoiceOpen.set(false)">
+      <section class="modal payment-choice-modal" role="dialog" aria-modal="true" aria-labelledby="payment-choice-title" (click)="$event.stopPropagation()">
+        <header class="modal-heading"><div><p class="eyebrow">FINALIZAR PEDIDO</p><h2 id="payment-choice-title">Como deseja pagar?</h2></div><button class="close-button" type="button" aria-label="Fechar" (click)="paymentChoiceOpen.set(false)">×</button></header>
+        <div class="payment-choice-options">
+          <button class="payment-choice-option" [class.payment-choice-option--selected]="selectedPaymentChoice() === 'now'" type="button" (click)="selectedPaymentChoice.set('now')"><span class="payment-choice-icon">✓</span><span><strong>Pagar agora</strong><small>Continuar para o pagamento online</small></span></button>
+          <button class="payment-choice-option" [class.payment-choice-option--selected]="selectedPaymentChoice() === 'credit'" type="button" (click)="selectedPaymentChoice.set('credit')"><span class="payment-choice-icon">◷</span><span><strong>Pagar fiado</strong><small>O vencimento será calculado ao confirmar</small></span></button>
+        </div>
+        @if (errorMessage()) { <div class="notice notice--error payment-choice-error" role="alert">{{ errorMessage() }}</div> }
+        <footer class="modal-footer"><button class="secondary-button" type="button" (click)="paymentChoiceOpen.set(false)">Voltar</button><button class="primary-button" type="button" [disabled]="busy() || !selectedPaymentChoice()" (click)="confirmPaymentChoice()">{{ busy() ? 'Preparando…' : 'Confirmar' }}</button></footer>
+      </section>
+    </div>
+  }
+
+  @if (creditConfirmation(); as purchase) {
+    <div class="modal-backdrop" (click)="creditConfirmation.set(null)">
+      <section class="modal credit-confirmation-modal" role="dialog" aria-modal="true" aria-labelledby="credit-confirmation-title" (click)="$event.stopPropagation()">
+        <header class="modal-heading"><div><p class="eyebrow">COMPRA REGISTRADA</p><h2 id="credit-confirmation-title">Compra no fiado confirmada</h2></div><button class="close-button" type="button" aria-label="Fechar" (click)="creditConfirmation.set(null)">×</button></header>
+        <p class="credit-confirmation-intro">Sua compra foi registrada na sua conta.</p>
+        <dl class="credit-confirmation-details">
+          <div><dt>Valor total</dt><dd>{{ formatMoney(purchase.total_amount / 100) }}</dd></div>
+          <div><dt>Data da compra</dt><dd>{{ formatPurchaseDate(purchase.purchase_date) }}</dd></div>
+          <div><dt>Data de vencimento</dt><dd>{{ formatPurchaseDate(purchase.due_date) }}</dd></div>
+        </dl>
+        <footer class="modal-footer"><button class="primary-button" type="button" (click)="creditConfirmation.set(null)">Concluir</button></footer>
+      </section>
+    </div>
   }
 
   @if (editorOpen()) {

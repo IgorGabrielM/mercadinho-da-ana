@@ -9,7 +9,7 @@ export const adminGuard: CanActivateFn = async (_route, state) => {
   try {
     const profile = await auth.getCurrentProfile();
     if (profile?.is_active && profile.role === 'admin') return true;
-    if (profile?.is_active) return router.createUrlTree(['/checkout-teste']);
+    if (profile?.is_active) return router.createUrlTree(['/produtos']);
   } catch {
     // Falha ao validar a sessão deve enviar o usuário para autenticação.
   }
