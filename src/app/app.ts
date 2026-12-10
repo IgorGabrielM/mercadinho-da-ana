@@ -25,7 +25,9 @@ export class App {
     { label: 'Início', route: '/dashboard', exact: true },
     { label: 'Produtos', route: '/produtos' },
     { label: 'Meu Fiado', route: '/meu-fiado' },
+    { label: 'Histórico de compras', route: '/historico-compras' },
     { label: 'Estoque', route: '/estoque' },
+    { label: 'Movimentações de estoque', route: '/movimentacoes-estoque' },
     { label: 'Usuários', route: '/usuarios' },
   ];
 

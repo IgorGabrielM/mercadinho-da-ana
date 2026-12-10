@@ -53,7 +53,9 @@ export interface NavItem {
 
       <nav class="sidebar__nav">
         @for (item of items(); track item.route) {
-          @if (isAdmin() || (item.route !== '/estoque' && item.route !== '/usuarios')) {
+          @if (isAdmin() || (item.route !== '/estoque' && item.route !== '/usuarios' && item.route !== '/movimentacoes-estoque')) {
+          @if ((isAdmin() || item.route !== '/dashboard') &&
+               (!isAdmin() || (item.route !== '/meu-fiado' && item.route !== '/historico-compras'))) {
           <a
             [routerLink]="item.route === '/dashboard' && !isAdmin() ? '/produtos' : item.route"
             routerLinkActive="is-active"
@@ -65,6 +67,7 @@ export interface NavItem {
               <span>{{ item.label }}</span>
             }
           </a>
+          }
           }
         }
       </nav>
@@ -178,6 +181,11 @@ export interface NavItem {
         box-shadow: 0 4px 14px rgba(24, 55, 37, 0.14);
         cursor: pointer;
         font-size: 1.25rem;
+      }
+
+      .sidebar__header {
+        min-height: 2.75rem;
+        padding-left: 3.5rem;
       }
 
       .sidebar__backdrop {

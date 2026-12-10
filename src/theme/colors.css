@@ -1,9 +1,9 @@
 @theme {
-  --color-primary: #246747;
-  --color-primary-dark: #214c37;
-  --color-primary-hover: #1d563a;
-  --color-primary-soft: #f4f7f2;
+  --color-primary: #e5383b;
+  --color-primary-dark: #a4161a;
+  --color-primary-hover: #a4161a;
+  --color-primary-soft: #e5383b;
 
-  --color-secondary: #eabe59;
-  --color-secondary-soft: #fbf3dc;
+  --color-secondary: #e5383b;
+  --color-secondary-soft: #e5383b;
 }

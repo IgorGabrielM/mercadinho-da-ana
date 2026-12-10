@@ -4,6 +4,8 @@
 @import "./app/features/products/pages/products/products.css";
 @import "./app/features/admin/pages/inventory/inventory.css";
 @import "./app/features/credit/pages/my-credit/my-credit.css";
+@import "./app/features/purchases/pages/history/purchase-history.css";
+@import "./app/features/admin/pages/stock-movements/stock-movements.css";
 
 @layer base {
   html {

@@ -11,6 +11,8 @@ import { AdminInventoryPage } from './features/admin/pages/inventory/inventory';
 import { MyCreditPage } from './features/credit/pages/my-credit/my-credit';
 import { ForgotPassword } from './features/auth/components/forgot-password/forgot-password';
 import { ResetPassword } from './features/auth/components/reset-password/reset-password';
+import { PurchaseHistoryPage } from './features/purchases/pages/history/purchase-history';
+import { AdminStockMovementsPage } from './features/admin/pages/stock-movements/stock-movements';
 
 export const routes: Routes = [
     {
@@ -59,8 +61,18 @@ export const routes: Routes = [
         canActivate: [authGuard]
     },
     {
+        path: 'historico-compras',
+        component: PurchaseHistoryPage,
+        canActivate: [authGuard]
+    },
+    {
         path: 'estoque',
         component: AdminInventoryPage,
+        canActivate: [authGuard, adminGuard]
+    },
+    {
+        path: 'movimentacoes-estoque',
+        component: AdminStockMovementsPage,
         canActivate: [authGuard, adminGuard]
     }
 ];

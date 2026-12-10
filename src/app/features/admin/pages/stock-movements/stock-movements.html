@@ -1,0 +1,41 @@
+<section class="movements-page">
+  <header class="movements-header">
+    <div><p class="movements-eyebrow">ADMINISTRAÇÃO</p><h1>Movimentações de estoque</h1><p>Consulte entradas, vendas e alterações registradas no estoque.</p></div>
+  </header>
+
+  <section class="movements-summary" aria-label="Resumo das movimentações">
+    <article class="movement-metric"><span class="movement-metric-icon metric-total" aria-hidden="true">▤</span><div><small>Total de movimentações</small><strong>{{ loading() ? '…' : summary().total }}</strong></div></article>
+    <article class="movement-metric"><span class="movement-metric-icon metric-entry" aria-hidden="true">＋</span><div><small>Entradas</small><strong>{{ loading() ? '…' : summary().entries }}</strong></div></article>
+    <article class="movement-metric"><span class="movement-metric-icon metric-sale" aria-hidden="true">↗</span><div><small>Vendas</small><strong>{{ loading() ? '…' : summary().sales }}</strong></div></article>
+    <article class="movement-metric"><span class="movement-metric-icon metric-adjustment" aria-hidden="true">±</span><div><small>Ajustes</small><strong>{{ loading() ? '…' : summary().adjustments }}</strong></div></article>
+  </section>
+
+  @if (errorMessage()) { <div class="movements-error" role="alert"><span>{{ errorMessage() }}</span>@if (!loading() && movements().length === 0) { <button type="button" (click)="applyFilters()">Tentar novamente</button> }</div> }
+
+  <section class="movements-panel">
+    <header class="movements-panel-heading"><div><h2>Histórico</h2><p>{{ total() }} {{ total() === 1 ? 'movimentação encontrada' : 'movimentações encontradas' }}</p></div></header>
+    <div class="movements-filters">
+      <label class="movement-search"><span aria-hidden="true">⌕</span><input type="search" placeholder="Buscar produto" [ngModel]="searchDraft()" (ngModelChange)="searchDraft.set($event)" (keydown)="onSearchKeydown($event)" /></label>
+      <label class="movement-filter-field"><span>Tipo</span><select [ngModel]="typeDraft()" (ngModelChange)="typeDraft.set($event)"><option value="">Todos</option>@for (type of types.slice(1); track type.value) { <option [value]="type.value">{{ type.label }}</option> }</select></label>
+      <label class="movement-filter-field"><span>De</span><input type="date" [ngModel]="fromDraft()" (ngModelChange)="fromDraft.set($event)" /></label>
+      <label class="movement-filter-field"><span>Até</span><input type="date" [ngModel]="toDraft()" (ngModelChange)="toDraft.set($event)" /></label>
+      <div class="movement-filter-actions"><button type="button" class="movement-apply" [disabled]="loading()" (click)="applyFilters()">Filtrar</button><button type="button" class="movement-clear" [disabled]="loading()" (click)="clearFilters()">Limpar</button></div>
+    </div>
+
+    @if (loading()) { <div class="movements-state" role="status"><span class="movements-spinner"></span><strong>Carregando movimentações…</strong></div> }
+    @else if (!errorMessage() && movements().length === 0) { <div class="movements-state"><span aria-hidden="true">▤</span><strong>Nenhuma movimentação encontrada</strong><small>Quando houver registros para estes filtros, eles aparecerão aqui.</small></div> }
+    @else if (movements().length) {
+      <div class="movement-cards">
+        @for (movement of movements(); track movement.id) {
+          <article class="movement-card">
+            <header class="movement-card-header"><div class="movement-product"><span class="movement-product-icon" aria-hidden="true">▦</span><div><h3>{{ movement.product?.name || 'Produto indisponível' }}</h3><time>{{ formatDate(movement.created_at) }}</time></div></div><span class="movement-badge" [class]="'movement-badge movement-badge--' + movement.movement_type">{{ typeLabel(movement.movement_type) }}</span></header>
+            <div class="movement-stock-flow"><div><small>Movimentado</small><strong>{{ quantityLabel(movement.quantity) }}</strong></div><span aria-hidden="true">→</span><div><small>Estoque anterior</small><strong>{{ movement.previous_stock }} un.</strong></div><span aria-hidden="true">→</span><div><small>Estoque atual</small><strong>{{ movement.current_stock }} un.</strong></div></div>
+            <p class="movement-description">{{ movement.description || 'Sem descrição informada.' }}</p>
+            <footer class="movement-card-footer"><span>Responsável: <strong>{{ movement.creator?.full_name || 'Não informado' }}</strong></span>@if (movement.order_id) { <span>Pedido: <strong>{{ movement.order_id.slice(0, 8) }}</strong></span> }</footer>
+          </article>
+        }
+      </div>
+      @if (movements().length < total()) { <footer class="movements-load-more"><button type="button" [disabled]="loadingMore()" (click)="loadMore()">{{ loadingMore() ? 'Carregando…' : 'Carregar mais' }}</button></footer> }
+    }
+  </section>
+</section>
