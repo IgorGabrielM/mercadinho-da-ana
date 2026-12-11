@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
 import { Login } from './features/auth/components/login/login';
 import {Register} from "./features/auth/components/register/register";
-import {CheckoutTest} from "./features/checkout/components/checkout-test/checkout-test";
 import { AdminUsersPage } from './features/admin/pages/users/users';
 import { authGuard } from './core/guards/auth.guard';
 import { adminGuard } from './core/guards/admin.guard';
@@ -35,11 +34,6 @@ export const routes: Routes = [
     {
         path: 'redefinir-senha',
         component: ResetPassword
-    },
-    {
-        path: 'checkout-teste',
-        component: CheckoutTest,
-        canActivate: [authGuard]
     },
     {
         path: 'usuarios',

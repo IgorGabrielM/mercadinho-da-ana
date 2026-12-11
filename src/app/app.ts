@@ -1,5 +1,5 @@
 import {Component, HostListener, inject, signal} from '@angular/core';
-import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router, RouterOutlet } from '@angular/router';
 import {SupabaseService} from "./core/services/supabase.service";
 import {AuthService} from './features/auth/services/auth.service';
 import {ToastContainerComponent} from "./shared/components/toast.component";
@@ -20,6 +20,7 @@ export class App {
   private automaticLogoutInProgress = false;
   private readonly idleTimeoutMs = 2 * 60 * 1000;
   protected readonly showSidebar = signal(false);
+  protected readonly navigating = signal(false);
 
   protected readonly menuItems: NavItem[] = [
     { label: 'Início', route: '/dashboard', exact: true },
@@ -34,9 +35,13 @@ export class App {
   constructor() {
     this.supabaseService.testConnection();
     this.router.events.subscribe((event) => {
+      if (event instanceof NavigationStart) this.navigating.set(true);
       if (event instanceof NavigationEnd) {
         const route = event.urlAfterRedirects.split('?')[0];
         this.showSidebar.set(!['/login', '/register', '/esqueci-senha', '/redefinir-senha'].includes(route));
+      }
+      if (event instanceof NavigationEnd || event instanceof NavigationCancel || event instanceof NavigationError) {
+        this.navigating.set(false);
       }
     });
     window.setInterval(() => void this.checkInactivity(), 10_000);

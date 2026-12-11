@@ -2,7 +2,7 @@
     width: min(100%, 1180px);
     margin: 0 auto;
     padding: 0 clamp(1rem, 3vw, 2.5rem) 3rem;
-    color: #34443a;
+    color: #353444;
 }
 
 .history-heading {
@@ -15,14 +15,14 @@
 
 .history-heading h1 {
     margin: 0;
-    color: #263c2e;
+    color: #27263c;
     font-size: clamp(1.5rem, 3vw, 2rem);
     letter-spacing: -.03em;
 }
 
 .history-heading p:last-child {
     margin: .45rem 0 0;
-    color: #829087;
+    color: #828290;
     font-size: .88rem;
 }
 
@@ -66,16 +66,16 @@
     border-radius: 13px;
     background: #fff;
     padding: .9rem 1.1rem;
-    box-shadow: 0 4px 16px #18372108;
+    box-shadow: 0 4px 16px #18193708;
 }
 
 .history-summary small {
-    color: #87948b;
+    color: #878794;
     font-size: .7rem;
 }
 
 .history-summary strong {
-    color: #304638;
+    color: #313046;
     font-size: 1.18rem;
 }
 
@@ -84,11 +84,11 @@
 }
 
 .history-list {
-    border: 1px solid #e9eeea;
+    border: 1px solid #e9eaee;
     border-radius: 14px;
     background: #fff;
     overflow: hidden;
-    box-shadow: 0 5px 20px #18372108;
+    box-shadow: 0 5px 20px #18193708;
 }
 
 .history-list-heading {
@@ -106,13 +106,13 @@
 
 .history-list-heading h2 {
     margin: 0;
-    color: #304638;
+    color: #313046;
     font-size: .95rem;
 }
 
 .history-list-heading p {
     margin: .22rem 0 0;
-    color: #9aa49d;
+    color: #9a9aa4;
     font-size: .68rem;
 }
 
@@ -123,10 +123,10 @@
 }
 
 .history-filters button {
-    border: 1px solid #e8ede9;
+    border: 1px solid #e8e9ed;
     border-radius: 999px;
     background: #fff;
-    color: #77847b;
+    color: #777784;
     padding: .42rem .62rem;
     font-size: .65rem;
     cursor: pointer;
@@ -148,15 +148,15 @@
     display: flex;
     align-items: center;
     gap: .35rem;
-    color: #8b968e;
+    color: #8b8c96;
     font-size: .63rem;
 }
 
 .history-dates input {
     max-width: 130px;
-    border: 1px solid #e8ede9;
+    border: 1px solid #e8e9ed;
     border-radius: 7px;
-    color: #66736a;
+    color: #666673;
     padding: .35rem;
     font-size: .66rem;
 }
@@ -208,13 +208,13 @@
 
 .history-entry-main strong {
     overflow: hidden;
-    color: #405248;
+    color: #424052;
     font-size: .76rem;
     text-overflow: ellipsis;
 }
 
 .history-entry-main small, .history-entry-total small {
-    color: #98a29b;
+    color: #9898a2;
     font-size: .63rem;
 }
 
@@ -223,7 +223,7 @@
 }
 
 .history-entry-total strong {
-    color: #405248;
+    color: #424052;
     font-size: .75rem;
 }
 
@@ -238,8 +238,8 @@
 }
 
 .history-badge--paid {
-    background: #eaf5ed;
-    color: #388456;
+    background: #eaebf5;
+    color: #3d3884;
 }
 
 .history-badge--cancelled {
@@ -248,7 +248,7 @@
 }
 
 .history-chevron {
-    color: #a4ada6;
+    color: #a4a5ad;
     font-size: 1.1rem;
     text-align: center;
 }
@@ -261,7 +261,7 @@
 
 .history-detail h3 {
     margin: 0 0 .55rem;
-    color: #65746a;
+    color: #656574;
     font-size: .71rem;
 }
 
@@ -284,12 +284,12 @@
 }
 
 .history-product strong, .history-product > strong {
-    color: #53645a;
+    color: #545364;
     font-size: .68rem;
 }
 
 .history-product small {
-    color: #9aa49d;
+    color: #9a9aa4;
     font-size: .62rem;
 }
 
@@ -313,13 +313,13 @@
 }
 
 .history-credit-details dt {
-    color: #96a098;
+    color: #9697a0;
     font-size: .61rem;
 }
 
 .history-credit-details dd {
     margin: 0;
-    color: #53645a;
+    color: #545364;
     font-size: .68rem;
     font-weight: 650;
 }
@@ -328,18 +328,18 @@
     display: flex;
     justify-content: space-between;
     gap: 1rem;
-    border-top: 1px solid #edf1ee;
+    border-top: 1px solid #ededf1;
     padding: .55rem 0;
-    color: #818d84;
+    color: #81828d;
     font-size: .64rem;
 }
 
 .history-payment strong {
-    color: #388456;
+    color: #3d3884;
 }
 
 .history-detail-note {
-    color: #99a39c;
+    color: #9999a3;
     font-size: .66rem;
 }
 
@@ -347,14 +347,14 @@
     display: flex;
     justify-content: space-between;
     margin-top: .9rem;
-    border-top: 1px solid #e8ede9;
+    border-top: 1px solid #e8e9ed;
     padding-top: .75rem;
-    color: #607067;
+    color: #626070;
     font-size: .72rem;
 }
 
 .history-detail-total strong {
-    color: #304638;
+    color: #313046;
 }
 
 .history-state {
@@ -363,12 +363,12 @@
     align-content: center;
     justify-items: center;
     gap: .5rem;
-    color: #89958d;
+    color: #898995;
     font-size: .75rem;
 }
 
 .history-state strong {
-    color: #526258;
+    color: #535262;
     font-size: .82rem;
 }
 

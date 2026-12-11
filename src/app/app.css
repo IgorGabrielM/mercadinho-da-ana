@@ -5,12 +5,48 @@
 
 .layout__content {
     flex: 1;
-    padding: 1.5rem;
+    padding: var(--space-6);
     min-width: 0;
+}
+
+.navigation-progress {
+    position: fixed;
+    z-index: 12000;
+    top: 0;
+    left: 0;
+    width: 34%;
+    height: 3px;
+    border-radius: 0 999px 999px 0;
+    background: linear-gradient(90deg, #2563eb, #60a5fa);
+    box-shadow: 0 1px 8px #2563eb66;
+    animation: navigation-progress 1s ease-in-out infinite;
+    transform-origin: left;
+}
+
+@keyframes navigation-progress {
+    0% { transform: translateX(-100%) scaleX(.55); }
+    55% { transform: translateX(115vw) scaleX(1); }
+    100% { transform: translateX(300vw) scaleX(.7); }
+}
+
+/* Route views enter quickly while their page-specific loading states resolve. */
+.layout__content > router-outlet + * {
+    display: block;
+    animation: page-enter 160ms ease-out both;
+}
+
+@keyframes page-enter {
+    from { opacity: .65; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .navigation-progress { animation-duration: 2.5s; }
+    .layout__content > router-outlet + * { animation: none; }
 }
 
 @media (max-width: 767px) {
     .layout__content {
-        padding: 4.25rem 1rem 1rem;
+        padding: 4.25rem var(--space-4) var(--space-4);
     }
 }

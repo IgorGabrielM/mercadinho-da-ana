@@ -174,11 +174,11 @@ export interface NavItem {
         width: 2.75rem;
         height: 2.75rem;
         place-items: center;
-        border: 1px solid #dce6df;
+        border: 1px solid #dcdce6;
         border-radius: 0.75rem;
         background: #ffffff;
-        color: #214c37;
-        box-shadow: 0 4px 14px rgba(24, 55, 37, 0.14);
+        color: #1d4ed8;
+        box-shadow: 0 4px 14px rgba(27, 24, 55, 0.14);
         cursor: pointer;
         font-size: 1.25rem;
       }

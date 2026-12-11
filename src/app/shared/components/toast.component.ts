@@ -55,7 +55,7 @@ import {ToastService} from "../../core/services/toast.service";
     }
 
     .toast--success {
-      background-color: #15803d;
+      background-color: #191580;
     }
 
     .toast--error {

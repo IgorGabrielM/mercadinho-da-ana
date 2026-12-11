@@ -8,23 +8,23 @@ import { AuthService } from '../../services/auth.service';
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink],
   template: `
-    <main class="grid min-h-dvh place-items-center bg-primary-soft px-4 py-6 text-[#20342d]">
-      <section class="w-full max-w-[440px] rounded-3xl border border-primary/10 bg-white px-6 py-8 shadow-[0_22px_70px_rgba(30,63,46,.12)] sm:px-10">
+    <main class="grid min-h-dvh place-items-center bg-primary-soft px-4 py-6 text-[#262034]">
+      <section class="w-full max-w-[440px] rounded-3xl border border-primary/10 bg-white px-6 py-8 shadow-[0_22px_70px_rgba(35, 30, 63,.12)] sm:px-10">
         <div class="mb-7 text-center">
           <div class="mx-auto mb-3 grid size-14 place-items-center rounded-[17px] bg-primary text-2xl font-bold text-white">M</div>
           <h1 class="text-xl font-bold text-primary-dark">Esqueci minha senha</h1>
-          <p class="mt-2 text-sm text-[#7b8980]">Informe seu e-mail e enviaremos um link para criar uma nova senha.</p>
+          <p class="mt-2 text-sm text-[#7b7b89]">Informe seu e-mail e enviaremos um link para criar uma nova senha.</p>
         </div>
 
         @if (sent()) {
-          <div class="mb-5 rounded-xl border border-[#cde7d4] bg-[#f1faf3] px-4 py-3 text-sm text-[#28623d]" role="status">
+          <div class="mb-5 rounded-xl border border-[#cdcfe7] bg-[#f1f2fa] px-4 py-3 text-sm text-[#2a2862]" role="status">
             Se este e-mail estiver cadastrado, você receberá instruções para redefinir sua senha.
           </div>
         } @else {
           <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
             <div class="mb-4 flex flex-col gap-2">
-              <label for="reset-email" class="text-xs font-semibold text-[#34483c]">E-mail</label>
-              <input id="reset-email" type="email" formControlName="email" autocomplete="email" placeholder="seuemail@exemplo.com" class="min-h-12 w-full rounded-xl border border-[#dce5de] bg-[#fbfcfb] px-3.5 text-sm outline-none focus:border-[#438363] focus:ring-4 focus:ring-primary/10" />
+              <label for="reset-email" class="text-xs font-semibold text-[#353448]">E-mail</label>
+              <input id="reset-email" type="email" formControlName="email" autocomplete="email" placeholder="seuemail@exemplo.com" class="min-h-12 w-full rounded-xl border border-[#dcdde5] bg-[#fbfcfb] px-3.5 text-sm outline-none focus:border-[#4e4383] focus:ring-4 focus:ring-primary/10" />
               @if (form.controls.email.touched && form.controls.email.invalid) {
                 <span class="text-xs text-[#b7483c]">Informe um e-mail válido.</span>
               }

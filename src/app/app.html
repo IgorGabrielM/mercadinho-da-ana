@@ -1,6 +1,9 @@
 <!-- src/app/app.html -->
 <app-toast-container />
 <app-global-loader />
+@if (navigating()) {
+    <div class="navigation-progress" role="progressbar" aria-label="Abrindo página"></div>
+}
 
 <div class="layout">
     @if (showSidebar()) {

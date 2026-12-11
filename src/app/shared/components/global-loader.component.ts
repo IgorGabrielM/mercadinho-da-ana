@@ -22,11 +22,11 @@ import { GlobalLoaderService } from '../../core/services/global-loader.service';
       align-items: center;
       gap: .65rem;
       padding: .65rem .85rem;
-      border: 1px solid #e3ebe5;
+      border: 1px solid #e3e4eb;
       border-radius: 999px;
       background: #ffffffed;
-      color: #315a3e;
-      box-shadow: 0 6px 22px #1837231c;
+      color: #31325a;
+      box-shadow: 0 6px 22px #1918371c;
       backdrop-filter: blur(8px);
       font-size: .75rem;
       font-weight: 650;
@@ -34,8 +34,8 @@ import { GlobalLoaderService } from '../../core/services/global-loader.service';
     .global-loader__spinner {
       width: 17px;
       height: 17px;
-      border: 2px solid #d7e8db;
-      border-top-color: #246747;
+      border: 2px solid #d7d9e8;
+      border-top-color: #2563eb;
       border-radius: 50%;
       animation: global-loader-spin .7s linear infinite;
     }
