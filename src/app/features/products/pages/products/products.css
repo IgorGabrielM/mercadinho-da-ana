@@ -96,12 +96,12 @@ h1 { margin: 0; color: #1d4ed8; font-size: clamp(1.6rem, 3vw, 2.1rem); letter-sp
 .payment-choice-option strong { color: #353548; font-size: .82rem; }
 .payment-choice-option small { color: #898994; font-size: .7rem; }
 .payment-choice-error { margin-top: .8rem; margin-bottom: 0; }
-.payment-redirect-backdrop { position: fixed; z-index: 1300; inset: 0; display: grid; place-items: center; padding: 1rem; background: #181725a8; backdrop-filter: blur(3px); }
+.payment-redirect-backdrop { position: fixed; z-index: 12000; inset: 0; display: grid; place-items: center; padding: 1rem; background: #181725a8; backdrop-filter: blur(3px); }
 .payment-redirect-message { display: grid; justify-items: center; gap: .65rem; width: min(100%, 340px); border: 1px solid #e1e2e9; border-radius: 14px; background: #fff; padding: 1.5rem; box-shadow: 0 20px 60px #0003; text-align: center; }
 .payment-redirect-message strong { color: #353548; font-size: .95rem; }
 .payment-redirect-message p { margin: 0; color: #777784; font-size: .85rem; }
-.payment-redirect-spinner { width: 30px; height: 30px; border: 3px solid #dbeafe; border-top-color: #2563eb; border-radius: 50%; animation: payment-redirect-spin .8s linear infinite; }
-@keyframes payment-redirect-spin { to { transform: rotate(360deg); } }
+.payment-redirect-spinner { display: block; box-sizing: border-box; width: 32px; height: 32px; border: 3px solid #dbeafe; border-top-color: #2563eb; border-right-color: #7aa7fa; border-radius: 50%; transform-origin: center; animation: payment-redirect-spin .8s linear infinite !important; will-change: transform; }
+@keyframes payment-redirect-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 .credit-confirmation-modal { width: min(100%, 470px); }
 .credit-confirmation-intro { margin: -.35rem 0 1rem; color: #727280; font-size: .8rem; }
 .credit-confirmation-details { display: grid; gap: .65rem; margin: 0; }
