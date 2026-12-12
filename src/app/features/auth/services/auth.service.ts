@@ -249,35 +249,24 @@ export class AuthService {
       throw new Error(updateMetaError.message);
     }
 
-    // Avoid a write when an auth.users trigger already created this profile.
-    const { data: existingProfile, error: existingProfileError } = await this.supabaseService.client
-      .from('profiles')
-      .select('id')
-      .eq('id', user.id)
-      .maybeSingle();
-
-    if (existingProfileError) {
-      await this.supabaseService.client.auth.signOut();
-      throw new Error(`Não foi possível consultar seu perfil: ${existingProfileError.message}`);
-    }
-
-    if (!existingProfile) {
-      // A duplicate can still happen if a database trigger inserts the row between
-      // the lookup and this insert. Treat that race as an already-created profile.
-      const { error: insertError } = await this.supabaseService.client
-        .from('profiles')
-        .insert({
-          id: user.id,
-          full_name: cleanName,
-          phone: address.phone || null,
-          role: 'employee',
-          is_active: true
-        });
-
-      if (insertError && insertError.code !== '23505') {
-        await this.supabaseService.client.auth.signOut();
-        throw new Error(`Não foi possível salvar seu perfil: ${insertError.message}`);
+    const { error: profileSaveError } = await this.supabaseService.client.rpc(
+      'complete_google_profile',
+      {
+        p_full_name: cleanName,
+        p_phone: address.phone || null,
+        p_cep: address.cep || null,
+        p_endereco: address.endereco || null,
+        p_numero: address.numero || null,
+        p_complemento: address.complemento || null,
+        p_bairro: address.bairro || null,
+        p_cidade: address.cidade || null,
+        p_estado: address.estado || null
       }
+    );
+
+    if (profileSaveError) {
+      await this.supabaseService.client.auth.signOut();
+      throw new Error(`Não foi possível salvar os dados do seu perfil: ${profileSaveError.message}`);
     }
 
     const { data: profile, error: profileError } = await this.supabaseService.client
