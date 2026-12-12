@@ -1,16 +1,7 @@
 <section class="history-page">
     <header class="history-heading">
-        <div><p class="history-eyebrow">MINHA CONTA</p>
-            <h1>Histórico de compras</h1>
-            <p>Acompanhe seus pedidos, pagamentos e compras no fiado.</p></div>
+        <div><h1>Histórico de compras</h1></div>
     </header>
-
-    <section class="history-summary" aria-label="Resumo das compras">
-        <article><small>Compras</small><strong>{{ loading() ? '…' : totalCount() }}</strong></article>
-        <article><small>Total comprado</small><strong>{{ loading() ? '…' : money(totalBought()) }}</strong></article>
-        <article><small>Total pago</small><strong>{{ loading() ? '…' : money(totalPaid()) }}</strong></article>
-        <article><small>Pendente</small><strong>{{ loading() ? '…' : money(totalPending()) }}</strong></article>
-    </section>
 
     @if (error()) {
         <div class="history-error" role="alert"><span>{{ error() }}</span>
@@ -20,18 +11,9 @@
 
     <section class="history-list" aria-label="Lista de compras">
         <header class="history-list-heading">
-            <div><h2>Suas compras</h2>
-                <p>{{ visiblePurchases().length }} {{ visiblePurchases().length === 1 ? 'registro' : 'registros' }}</p>
+            <div><h2>Movimentações</h2>
+                <p>{{ purchases().length }} {{ purchases().length === 1 ? 'registro' : 'registros' }}</p>
             </div>
-            <div class="history-filters" role="group" aria-label="Filtrar compras">@for (
-                option of filterOptions; track option.value) {
-                <button type="button" [class.is-selected]="filter() === option.value"
-                        (click)="setFilter(option.value)">{{ option.label }}
-                </button>
-            }</div>
-            <div class="history-dates"><label>De <input type="date" [value]="fromDate()"
-                                                        (change)="fromDate.set($any($event.target).value)"></label><label>Até
-                <input type="date" [value]="toDate()" (change)="toDate.set($any($event.target).value)"></label></div>
         </header>
 
         @if (loading()) {
@@ -40,12 +22,9 @@
         } @else if (!error() && !purchases().length) {
             <div class="history-state"><strong>Nenhuma compra
                 encontrada</strong><span>Suas compras aparecerão aqui.</span></div>
-        } @else if (!error() && !visiblePurchases().length) {
-            <div class="history-state"><strong>Nenhum resultado para esses filtros</strong><span>Altere os filtros para consultar outras compras.</span>
-            </div>
         } @else if (!error()) {
             <div class="history-entries">
-                @for (purchase of visiblePurchases(); track purchase.id) {
+                @for (purchase of purchases(); track purchase.id) {
                     <article class="history-entry" [class.is-expanded]="expandedId() === purchase.id">
                         <button class="history-entry-button" type="button"
                                 [attr.aria-expanded]="expandedId() === purchase.id" (click)="toggle(purchase.id)">

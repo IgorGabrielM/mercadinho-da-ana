@@ -13,7 +13,7 @@
   }
 
   <div class="users-card">
-    <div class="table-heading"><span>Cadastro</span><span>Perfil</span><span>Acesso</span><span>Ações</span></div>
+    <div class="table-heading"><span>Cadastro</span><span>Perfil</span><span>Acesso</span><span>Ações</span><span>Fiado</span></div>
     @if (loading()) {
       <div class="empty-state">Carregando usuários…</div>
     } @else if (users().length === 0) {
@@ -22,11 +22,6 @@
       @for (user of users(); track user.id) {
         <article class="user-entry">
           <div class="user-row">
-            <button class="expand-button" type="button" [attr.aria-expanded]="expandedUserId() === user.id"
-              [attr.aria-label]="(expandedUserId() === user.id ? 'Recolher' : 'Expandir') + ' fiado de ' + user.full_name"
-              (click)="toggleExpanded(user.id)">
-              <svg [class.rotated]="expandedUserId() === user.id" viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 6 6-6 6" /></svg>
-            </button>
             <div class="identity"><span class="avatar">{{ user.full_name.slice(0, 1).toUpperCase() }}</span><div><strong>{{ user.full_name }}</strong><small>{{ user.phone || 'Telefone não informado' }}</small></div></div>
             <div class="role-cell">
               <label class="visually-hidden" [for]="'role-' + user.id">Perfil de {{ user.full_name }}</label>
@@ -36,9 +31,65 @@
             </div>
             <div><span class="status" [class.status--inactive]="!user.is_active"><i></i>{{ user.is_active ? 'Ativo' : 'Bloqueado' }}</span></div>
             <div class="actions"><button type="button" class="access-button" [class.access-button--activate]="!user.is_active" [disabled]="isSelf(user) || busyUserId() === user.id" (click)="toggleActive(user)">{{ user.is_active ? 'Bloquear' : 'Reativar' }}</button></div>
+            @if (user.role === 'employee') {
+              <button class="expand-button" type="button" [attr.aria-expanded]="expandedUserId() === user.id"
+                [attr.aria-label]="(expandedUserId() === user.id ? 'Recolher' : 'Expandir') + ' fiado de ' + user.full_name"
+                (click)="toggleExpanded(user.id)">
+                <span>Fiado</span><svg [class.rotated]="expandedUserId() === user.id" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m7 4 6 6-6 6" /></svg>
+              </button>
+            }
           </div>
-          @if (expandedUserId() === user.id) {
-            <div class="fiado-panel"><div><strong>Fiado</strong><p>O histórico de fiado será exibido aqui.</p></div><span class="fiado-value">Fonte de dados não configurada</span></div>
+          @if (expandedUserId() === user.id && user.role === 'employee') {
+            <section class="fiado-panel" aria-label="Fiado de {{ user.full_name }}">
+              @if (creditLoadingUserId() === user.id) {
+                <div class="fiado-state" role="status">Carregando fiado…</div>
+              } @else if (creditErrorUserId() === user.id) {
+                <div class="fiado-state fiado-state--error" role="alert"><span>{{ creditError() }}</span><button type="button" (click)="loadCreditLedger(user.id, true)">Tentar novamente</button></div>
+              } @else {
+                @let creditRows = creditPurchases(user.id);
+                @if (!creditRows.length) {
+                  <div class="fiado-state">Este usuário não possui compras no fiado.</div>
+                } @else {
+                  <div class="fiado-summary">
+                    <div><small>Total comprado</small><strong>{{ formatCreditMoney(creditTotal(user.id, 'total_amount')) }}</strong></div>
+                    <div><small>Total pago</small><strong>{{ formatCreditMoney(creditTotal(user.id, 'paid_amount')) }}</strong></div>
+                    <div><small>Saldo em aberto</small><strong>{{ formatCreditMoney(creditTotal(user.id, 'balance')) }}</strong></div>
+                  </div>
+                  <div class="fiado-purchases">
+                    @for (purchase of creditRows; track purchase.id) {
+                      <article class="fiado-purchase">
+                        <header class="fiado-purchase-header">
+                          <div><strong>Compra de {{ formatCreditDate(purchase.purchase_date) }}</strong><small>Vencimento: {{ formatCreditDate(purchase.due_date) }}</small></div>
+                          <span class="fiado-status" [class.fiado-status--paid]="purchase.balance === 0" [class.fiado-status--partial]="purchase.paid_amount > 0 && purchase.balance > 0">{{ creditStatus(purchase) }}</span>
+                        </header>
+                        <div class="fiado-purchase-values">
+                          <span><small>Valor original</small><strong>{{ formatCreditMoney(purchase.total_amount) }}</strong></span>
+                          <span><small>Pago</small><strong>{{ formatCreditMoney(purchase.paid_amount) }}</strong></span>
+                          <span><small>Saldo</small><strong>{{ formatCreditMoney(purchase.balance) }}</strong></span>
+                        </div>
+                        @if (purchase.pending_amount > 0) {
+                          <p class="fiado-pending">Pagamento aguardando confirmação: {{ formatCreditMoney(purchase.pending_amount) }}</p>
+                        }
+                        @if (purchase.items.length) {
+                          <div class="fiado-lines"><strong>Itens da compra</strong>
+                            @for (item of purchase.items; track item.id) {
+                              <div><span>{{ item.product_name }} · {{ item.quantity }} × {{ formatCreditMoney(item.unit_price) }}</span><b>{{ formatCreditMoney(item.subtotal) }}</b></div>
+                            }
+                          </div>
+                        }
+                        @if (purchase.payments.length) {
+                          <div class="fiado-lines"><strong>Pagamentos vinculados</strong>
+                            @for (payment of purchase.payments; track payment.id) {
+                              <div><span>{{ formatCreditDate(payment.payment_date) }} · {{ payment.payment_method || 'Pagamento' }} · {{ creditPaymentStatus(payment.status) }}@if (payment.notes) { · {{ payment.notes }} }</span><b>{{ formatCreditMoney(payment.allocated_amount) }}</b></div>
+                            }
+                          </div>
+                        }
+                      </article>
+                    }
+                  </div>
+                }
+              }
+            </section>
           }
         </article>
       }

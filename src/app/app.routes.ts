@@ -13,6 +13,8 @@ import { ResetPassword } from './features/auth/components/reset-password/reset-p
 import { PurchaseHistoryPage } from './features/purchases/pages/history/purchase-history';
 import { AdminStockMovementsPage } from './features/admin/pages/stock-movements/stock-movements';
 import { AuthCallback } from './features/auth/components/auth-callback/auth-callback';
+import { PaymentReturnPage } from './features/checkout/pages/payment-return/payment-return';
+import { activeSessionGuard } from './core/guards/active-session.guard';
 
 export const routes: Routes = [
     {
@@ -22,6 +24,10 @@ export const routes: Routes = [
     {
         path: 'auth/callback',
         component: AuthCallback
+    },
+    {
+        path: 'pagamento',
+        component: PaymentReturnPage
     },
     {
         path: '',
@@ -52,7 +58,8 @@ export const routes: Routes = [
     },
     {
         path: 'produtos',
-        component: ProductsPage
+        component: ProductsPage,
+        canActivate: [activeSessionGuard]
     },
     {
         path: 'meu-fiado',

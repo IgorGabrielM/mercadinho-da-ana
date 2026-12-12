@@ -12,10 +12,15 @@ export const authGuard: CanActivateFn = async (_route, state) => {
     const profile = await auth.getCurrentProfile();
     if (profile?.is_active) return true;
 
-    // Usuário autenticado sem registro correspondente em profiles não pode manter a sessão.
     if (await auth.getCurrentSession()) {
-      await auth.logout();
-      toast.error('Você precisa criar um usuário no Mercadinho da Ana antes de entrar.');
+      const inactive = profile !== null;
+      try {
+        await auth.logout();
+      } finally {
+        toast.error(inactive
+          ? 'Seu acesso está desativado. Procure o administrador.'
+          : 'Você precisa criar um usuário no Mercadinho da Ana antes de entrar.');
+      }
     }
   } catch {
     // Falha ao validar a sessão deve enviar o usuário para autenticação.

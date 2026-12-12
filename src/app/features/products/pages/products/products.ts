@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { ToastService } from '../../../../core/services/toast.service';
 import { AuthService } from '../../../auth/services/auth.service';
 import { CheckoutItem, CheckoutService, CreditPurchaseResponse } from '../../../checkout/services/checkout.service';
 import { ProductCardComponent } from '../../components/product-card/product-card';
@@ -29,6 +30,7 @@ export class ProductsPage {
   private readonly productsService = inject(ProductsService);
   private readonly checkoutService = inject(CheckoutService);
   private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
   protected readonly loading = signal(true);
   protected readonly busy = signal(false);
   protected readonly errorMessage = signal('');
@@ -214,8 +216,17 @@ export class ProductsPage {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith('image/')) { this.errorMessage.set('Selecione um arquivo de imagem.'); input.value = ''; return; }
-    if (file.size > 2 * 1024 * 1024) { this.errorMessage.set('A imagem deve ter no máximo 2 MB.'); input.value = ''; return; }
+    const acceptedTypes = ['image/png', 'image/jpeg', 'image/webp'];
+    if (!acceptedTypes.includes(file.type)) {
+      this.toast.error('Formato não aceito. Escolha uma imagem PNG, JPG ou WEBP.');
+      input.value = '';
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      this.toast.error('A imagem excede o tamanho máximo de 2 MB.');
+      input.value = '';
+      return;
+    }
     try {
       const base64 = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
@@ -224,8 +235,11 @@ export class ProductsPage {
         reader.readAsDataURL(file);
       });
       this.draft.update((draft) => ({ ...draft, image_url: base64 }));
-      this.errorMessage.set('');
-    } catch (error) { this.errorMessage.set(error instanceof Error ? error.message : 'Erro ao ler imagem.'); }
+    } catch {
+      this.toast.error('Não foi possível ler a imagem selecionada. Tente outro arquivo.');
+    } finally {
+      input.value = '';
+    }
   }
 
   protected async toggleProductActive(product: ProductRecord): Promise<void> {

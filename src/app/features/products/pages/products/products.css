@@ -78,15 +78,14 @@ h1 { margin: 0; color: #1d4ed8; font-size: clamp(1.6rem, 3vw, 2.1rem); letter-sp
 .field textarea { resize: vertical; }
 .field-label { color: #686877; }
 .upload-box { display: flex; align-items: center; gap: .7rem; border: 1px dashed #cfd0dc; border-radius: 9px; background: #fafcfb; padding: .8rem; cursor: pointer; }
-.upload-box input { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
+.image-input { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
+.upload-box { width: 100%; text-align: left; font-family: inherit; }
 .upload-box > span:first-of-type { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 9px; background: #edeef5; color: #343273; font-size: 1rem; }
 .upload-box > span:last-child { display: grid; gap: .2rem; }
 .upload-box strong { color: #545366; font-size: .72rem; }
 .upload-box small, .storage-note { color: #999aa4; font-size: .64rem; }
-.image-preview { display: flex; align-items: center; gap: .65rem; margin-top: .6rem; }
+.image-preview { display: inline-flex; align-items: center; margin-top: .6rem; border: 0; padding: 0; background: transparent; cursor: pointer; }
 .image-preview img { width: 64px; height: 50px; border-radius: 7px; object-fit: cover; }
-.image-preview button { border: 0; background: transparent; color: #a45a4e; font-size: .68rem; cursor: pointer; }
-.storage-note { display: block; margin-top: .45rem; }
 .modal-footer { display: flex; justify-content: flex-end; gap: .55rem; margin-top: 1.15rem; padding-top: .9rem; border-top: 1px solid #eff2ef; }
 .payment-choice-modal { width: min(100%, 470px); }
 .payment-choice-options { display: grid; gap: .65rem; }

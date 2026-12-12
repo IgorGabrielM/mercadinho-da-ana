@@ -80,9 +80,13 @@
           <label class="field">Preço (R$)<input type="number" min="0" step="0.01" [ngModel]="draft().price" (ngModelChange)="updateDraft('price', $event === '' ? null : +$event)" placeholder="0,00" /></label>
           <label class="field">Estoque<input type="number" min="0" step="1" [ngModel]="draft().stock_quantity" (ngModelChange)="updateDraft('stock_quantity', $event === '' ? null : +$event)" /></label>
           <label class="field field--wide">Descrição<textarea rows="3" [ngModel]="draft().description" (ngModelChange)="updateDraft('description', $event)" placeholder="Conte um pouco sobre o produto"></textarea></label>
-          <div class="field field--wide"><span class="field-label">Foto do produto</span><label class="upload-box"><input type="file" accept="image/*" (change)="onImageSelected($event)" /><span>↑</span><span><strong>Escolher imagem</strong><small>PNG, JPG ou WEBP · até 2 MB</small></span></label>
-            @if (draft().image_url) { <div class="image-preview"><img [src]="draft().image_url" alt="Prévia da foto do produto" /><button type="button" (click)="updateDraft('image_url', '')">Remover foto</button></div> }
-            <small class="storage-note">A imagem será salva como Base64 no campo image_url.</small>
+          <div class="field field--wide"><span class="field-label">Foto do produto</span>
+            <input #imageInput class="image-input" type="file" accept="image/png,image/jpeg,image/webp" (change)="onImageSelected($event)" />
+            @if (draft().image_url) {
+              <button class="image-preview" type="button" aria-label="Selecionar outra foto do produto" title="Selecionar outra foto" (click)="imageInput.click()"><img [src]="draft().image_url" alt="Miniatura da foto do produto" /></button>
+            } @else {
+              <button class="upload-box" type="button" (click)="imageInput.click()"><span>↑</span><span><strong>Escolher imagem</strong><small>PNG, JPG ou WEBP · até 2 MB</small></span></button>
+            }
           </div>
         </div>
         <footer class="modal-footer"><button class="secondary-button" type="button" (click)="editorOpen.set(false)">Cancelar</button><button class="primary-button" type="button" [disabled]="busy()" (click)="saveProduct()">{{ busy() ? 'Salvando…' : 'Salvar produto' }}</button></footer>

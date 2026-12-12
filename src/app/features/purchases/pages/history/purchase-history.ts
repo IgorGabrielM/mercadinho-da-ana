@@ -1,8 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { HistoryCreditPayment, HistoryOrderItem, PurchaseHistoryData, PurchaseHistoryService } from '../../services/purchase-history.service';
 
-type Filter = 'all' | 'pix' | 'credit' | 'pending' | 'paid' | 'cancelled';
 interface PurchaseRow {
   id: string; orderId: string; reference: string; date: string; total: number; kind: 'pix' | 'credit';
   status: string; paymentStatus: string; paid: number; balance: number; dueDate: string | null;
@@ -17,26 +16,8 @@ export class PurchaseHistoryPage {
   private readonly service = inject(PurchaseHistoryService);
   protected readonly loading = signal(true);
   protected readonly error = signal('');
-  protected readonly filter = signal<Filter>('all');
-  protected readonly fromDate = signal('');
-  protected readonly toDate = signal('');
   protected readonly expandedId = signal('');
   protected readonly purchases = signal<PurchaseRow[]>([]);
-
-  protected readonly visiblePurchases = computed(() => this.purchases().filter((purchase) => {
-    const filter = this.filter();
-    const date = purchase.date.slice(0, 10);
-    if (filter === 'pix' && purchase.kind !== 'pix') return false;
-    if (filter === 'credit' && purchase.kind !== 'credit') return false;
-    if (filter === 'pending' && purchase.balance <= 0) return false;
-    if (filter === 'paid' && purchase.balance > 0) return false;
-    if (filter === 'cancelled' && purchase.status !== 'cancelled') return false;
-    return (!this.fromDate() || date >= this.fromDate()) && (!this.toDate() || date <= this.toDate());
-  }));
-  protected readonly totalCount = computed(() => this.purchases().length);
-  protected readonly totalBought = computed(() => this.purchases().filter((p) => p.status !== 'cancelled').reduce((sum, p) => sum + p.total, 0));
-  protected readonly totalPaid = computed(() => this.purchases().filter((p) => p.status !== 'cancelled').reduce((sum, p) => sum + p.paid, 0));
-  protected readonly totalPending = computed(() => this.purchases().filter((p) => p.status !== 'cancelled').reduce((sum, p) => sum + p.balance, 0));
 
   constructor() { void this.refresh(); }
 
@@ -47,16 +28,10 @@ export class PurchaseHistoryPage {
     finally { this.loading.set(false); }
   }
 
-  protected setFilter(value: Filter): void { this.filter.set(value); }
   protected toggle(id: string): void { this.expandedId.set(this.expandedId() === id ? '' : id); }
   protected money(cents: number): string { return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(cents / 100); }
   protected date(value: string): string { return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value)); }
   protected dateOnly(value: string): string { return new Intl.DateTimeFormat('pt-BR').format(new Date(`${value}T12:00:00`)); }
-  protected filterOptions: { label: string; value: Filter }[] = [
-    { label: 'Todas', value: 'all' }, { label: 'Pix', value: 'pix' }, { label: 'Fiado', value: 'credit' },
-    { label: 'Pendentes', value: 'pending' }, { label: 'Pagas', value: 'paid' }, { label: 'Canceladas', value: 'cancelled' }
-  ];
-
   private buildPurchases(data: PurchaseHistoryData): PurchaseRow[] {
     const creditOrderIds = new Set(data.creditPurchases.map((row) => row.order_id));
     const itemsByOrder = this.group(data.orderItems, (row) => row.order_id);

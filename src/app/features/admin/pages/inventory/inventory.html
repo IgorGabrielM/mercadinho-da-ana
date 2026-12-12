@@ -1,5 +1,5 @@
 <section class="inventory-page">
-  <header class="inventory-header"><div><p class="inventory-eyebrow">ADMINISTRAÇÃO</p><h1>Estoque</h1><p class="inventory-subtitle">Acompanhe quantidades, faça ajustes e consulte as movimentações.</p></div><button type="button" class="inventory-refresh" [disabled]="loading()" (click)="refresh()">↻ Atualizar</button></header>
+  <header class="inventory-header"><div><p class="inventory-eyebrow">ADMINISTRAÇÃO</p><h1>Estoque</h1><p class="inventory-subtitle">Acompanhe quantidades, faça ajustes e consulte as movimentações.</p></div></header>
 
   <section class="inventory-metrics" aria-label="Resumo do estoque">
     <button type="button" class="inventory-metric" [class.inventory-metric-selected]="filter() === 'active'" [attr.aria-pressed]="filter() === 'active'" (click)="setFilter(filter() === 'active' ? 'all' : 'active')"><span class="inventory-metric-icon inventory-icon-green">▦</span><span class="inventory-metric-copy"><small>Produtos ativos</small><strong>{{ loading() ? '…' : productCount }}</strong></span></button>
