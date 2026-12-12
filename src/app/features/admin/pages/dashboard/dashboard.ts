@@ -25,8 +25,14 @@ export class AdminDashboardPage {
   protected readonly payments = signal<DashboardPayment[]>([]);
   protected readonly orderPayments = signal<DashboardPayment[]>([]);
   protected readonly products = signal<DashboardProduct[]>([]);
+  private reportFrame: HTMLIFrameElement | null = null;
+  private readonly reportMessageListener = (event: MessageEvent): void => {
+    if (event.origin !== window.location.origin || event.data !== 'mercadinho-close-report') return;
+    this.closeReportFrame();
+  };
 
   constructor() {
+    window.addEventListener('message', this.reportMessageListener);
     void this.init();
   }
 
@@ -132,12 +138,8 @@ export class AdminDashboardPage {
   }
 
   protected exportPdf(): void {
-    const printWindow = window.open('', '_blank');
-    if (!printWindow) {
-      this.errorMessage.set('O navegador bloqueou a janela do relatório. Permita pop-ups e tente novamente.');
-      return;
-    }
-    const dashboardUrl = JSON.stringify(new URL('/dashboard', window.location.origin).href);
+    this.closeReportFrame();
+    const parentOrigin = JSON.stringify(window.location.origin);
 
     const paymentRows = this.paymentMethods.map((method) => `
       <tr><td><span class="method-dot"></span>${this.escapeHtml(method.name)}</td><td>${method.count}</td><td class="money">${this.formatMoney(method.total)}</td></tr>
@@ -157,8 +159,7 @@ export class AdminDashboardPage {
       ? this.formatInputDate(this.fromDate())
       : `${this.formatInputDate(this.fromDate())} a ${this.formatInputDate(this.toDate())}`;
 
-    printWindow.document.open();
-    printWindow.document.write(`<!doctype html>
+    const reportHtml = `<!doctype html>
       <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
       <title>Relatório de vendas - ${periodLabel}</title>
       <style>
@@ -192,14 +193,28 @@ export class AdminDashboardPage {
         </section>
         <footer class="footer">Relatório gerado em ${this.formatDate(new Date().toISOString())} · Mercadinho da Ana</footer>
       </main><script>
-        function returnToDashboard(){
-          if(window.opener&&!window.opener.closed){window.close();if(window.closed)return;}
-          window.location.replace(${dashboardUrl});
-        }
+        function returnToDashboard(){parent.postMessage('mercadinho-close-report',${parentOrigin});}
         window.addEventListener('afterprint',()=>setTimeout(returnToDashboard,150));
-        window.addEventListener('load',()=>setTimeout(()=>window.print(),250));
-      </script></body></html>`);
-    printWindow.document.close();
+      </script></body></html>`;
+
+    const frame = document.createElement('iframe');
+    frame.title = 'Relatório de vendas para impressão';
+    frame.setAttribute('data-report-frame', 'true');
+    frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:20000;background:#fff';
+    frame.onload = () => {
+      window.setTimeout(() => {
+        frame.contentWindow?.focus();
+        frame.contentWindow?.print();
+      }, 250);
+    };
+    frame.srcdoc = reportHtml;
+    this.reportFrame = frame;
+    document.body.appendChild(frame);
+  }
+
+  private closeReportFrame(): void {
+    this.reportFrame?.remove();
+    this.reportFrame = null;
   }
 
   protected formatMoney(value: number): string {
