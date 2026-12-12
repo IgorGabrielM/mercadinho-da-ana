@@ -40,6 +40,7 @@ export class ProductsPage {
   protected readonly products = signal<ProductRecord[]>([]);
   protected readonly categories = signal<CategoryRecord[]>([]);
   protected readonly cart = signal<Record<string, number>>({});
+  protected readonly cartExpanded = signal(false);
   protected readonly paymentChoiceOpen = signal(false);
   protected readonly selectedPaymentChoice = signal<'now' | 'credit' | null>(null);
   protected readonly paymentRedirecting = signal(false);
@@ -96,6 +97,11 @@ export class ProductsPage {
   }
 
   protected get cartCount(): number { return Object.values(this.cart()).reduce((sum, count) => sum + count, 0); }
+  protected get cartProducts(): { product: ProductRecord; quantity: number }[] {
+    return this.products().filter((product) => (this.cart()[product.id] ?? 0) > 0)
+      .map((product) => ({ product, quantity: this.cart()[product.id] }));
+  }
+  protected toggleCartExpanded(): void { this.cartExpanded.update((expanded) => !expanded); }
   protected get cartTotal(): number {
     return this.products().reduce((sum, product) => sum + product.price * (this.cart()[product.id] ?? 0), 0);
   }

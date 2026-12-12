@@ -42,7 +42,24 @@
   }
 
   @if (!isAdmin() && cartCount > 0) {
-    <aside class="cart-summary"><div class="cart-copy"><strong>Seu carrinho</strong><small>{{ cartCount }} {{ cartCount === 1 ? 'item' : 'itens' }} · {{ formatMoney(cartTotal) }}</small></div><button class="checkout-button" type="button" [disabled]="busy()" (click)="openPaymentChoice()">Continuar <span>→</span></button></aside>
+    <aside class="cart-summary" [class.cart-summary--expanded]="cartExpanded()">
+      @if (cartExpanded()) {
+        <div class="cart-items" aria-label="Produtos no carrinho">
+          @for (item of cartProducts; track item.product.id) {
+            <div class="cart-item"><span>{{ item.product.name }} <small>× {{ item.quantity }}</small></span><strong>{{ formatMoney(item.product.price * item.quantity) }}</strong></div>
+          }
+        </div>
+      }
+      <div class="cart-summary__footer">
+        <div class="cart-copy"><strong>Seu carrinho</strong><small>{{ cartCount }} {{ cartCount === 1 ? 'item' : 'itens' }} · {{ formatMoney(cartTotal) }}</small></div>
+        <div class="cart-actions">
+          <button class="cart-toggle" type="button" [attr.aria-expanded]="cartExpanded()" aria-label="{{ cartExpanded() ? 'Recolher carrinho' : 'Ver produtos no carrinho' }}" (click)="toggleCartExpanded()">
+            <span class="cart-toggle__icon" [class.cart-toggle__icon--expanded]="cartExpanded()" aria-hidden="true"></span>
+          </button>
+          <button class="checkout-button" type="button" [disabled]="busy()" (click)="openPaymentChoice()">Continuar <span>→</span></button>
+        </div>
+      </div>
+    </aside>
   }
 
   @if (paymentChoiceOpen()) {

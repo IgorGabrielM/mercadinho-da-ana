@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../auth/services/auth.service';
-import { AdminDashboardService, DashboardOrder, DashboardPayment, DashboardProduct } from '../../services/admin-dashboard.service';
+import { AdminDashboardService, DashboardCreditAllocation, DashboardCreditPayment, DashboardCreditPurchase, DashboardOrder, DashboardPayment, DashboardProduct } from '../../services/admin-dashboard.service';
 
 type PeriodPreset = 'today' | 'month' | 'custom';
 
@@ -23,7 +23,10 @@ export class AdminDashboardPage {
   protected readonly adminName = signal('Administrador');
   protected readonly orders = signal<DashboardOrder[]>([]);
   protected readonly payments = signal<DashboardPayment[]>([]);
-  protected readonly orderPayments = signal<DashboardPayment[]>([]);
+  protected readonly paymentOrderEmployees = signal<Record<string, string | null>>({});
+  protected readonly creditPurchases = signal<DashboardCreditPurchase[]>([]);
+  protected readonly creditAllocations = signal<DashboardCreditAllocation[]>([]);
+  protected readonly creditPayments = signal<DashboardCreditPayment[]>([]);
   protected readonly products = signal<DashboardProduct[]>([]);
   private reportFrame: HTMLIFrameElement | null = null;
   private readonly reportMessageListener = (event: MessageEvent): void => {
@@ -62,7 +65,10 @@ export class AdminDashboardPage {
       const data = await this.dashboardService.load(this.fromDate(), this.toDate());
       this.orders.set(data.orders);
       this.payments.set(data.payments);
-      this.orderPayments.set(data.orderPayments);
+      this.paymentOrderEmployees.set(data.paymentOrderEmployees);
+      this.creditPurchases.set(data.creditPurchases);
+      this.creditAllocations.set(data.creditAllocations);
+      this.creditPayments.set(data.creditPayments);
       this.products.set(data.products);
     } catch (error) {
       this.errorMessage.set(error instanceof Error ? error.message : 'Não foi possível carregar o painel.');
@@ -72,12 +78,16 @@ export class AdminDashboardPage {
   }
 
   protected get salesTotal(): number {
-    return this.orders().filter((order) => this.isOrderPaid(order))
+    const creditOrderIds = new Set(this.creditPurchases().map((purchase) => purchase.order_id));
+    const paidOrdersTotal = this.orders().filter((order) => this.isOrderPaid(order) && !creditOrderIds.has(order.id))
       .reduce((sum, order) => sum + this.amount(order.total_amount), 0);
+    return paidOrdersTotal + this.creditPurchases().reduce((sum, purchase) => sum + this.amount(purchase.total_amount), 0);
   }
 
   protected get completedOrderCount(): number {
-    return this.orders().filter((order) => this.isOrderPaid(order)).length;
+    const creditOrderIds = new Set(this.creditPurchases().map((purchase) => purchase.order_id));
+    const paidOrderCount = this.orders().filter((order) => this.isOrderPaid(order) && !creditOrderIds.has(order.id)).length;
+    return paidOrderCount + this.creditPurchases().length;
   }
 
   protected get receivedTotal(): number {
@@ -86,14 +96,27 @@ export class AdminDashboardPage {
   }
 
   protected get openBalance(): number {
-    const paidByOrder = new Map<string, number>();
-    for (const payment of this.orderPayments()) {
-      if (this.isPaid(payment)) {
-        paidByOrder.set(payment.order_id, (paidByOrder.get(payment.order_id) ?? 0) + this.amount(payment.paid_amount ?? payment.amount));
-      }
+    return this.openCreditPurchases.reduce((sum, purchase) => sum + this.amount(purchase.balance), 0);
+  }
+
+  protected get openBalanceDueDate(): string | null {
+    return this.openCreditPurchases.map((purchase) => purchase.due_date.slice(0, 10))
+      .sort((first, second) => first.localeCompare(second))[0] ?? null;
+  }
+
+  private get openCreditPurchases(): (DashboardCreditPurchase & { balance: number })[] {
+    const paidPaymentIds = new Set(this.creditPayments()
+      .filter((payment) => (payment.status ?? '').toLocaleLowerCase('pt-BR') === 'paid')
+      .map((payment) => payment.id));
+    const paidAmounts = new Map<string, number>();
+    for (const allocation of this.creditAllocations()) {
+      if (!paidPaymentIds.has(allocation.payment_id)) continue;
+      paidAmounts.set(allocation.credit_purchase_id, (paidAmounts.get(allocation.credit_purchase_id) ?? 0) + allocation.amount);
     }
-    return this.orders().filter((order) => !this.isOrderPaid(order))
-      .reduce((sum, order) => sum + Math.max(0, this.amount(order.total_amount) - (paidByOrder.get(order.id) ?? 0)), 0);
+    return this.creditPurchases().map((purchase) => ({
+      ...purchase,
+      balance: Math.max(0, purchase.total_amount - (paidAmounts.get(purchase.id) ?? 0))
+    })).filter((purchase) => purchase.balance > 0);
   }
 
   protected get lowStockProducts(): DashboardProduct[] {
@@ -102,9 +125,14 @@ export class AdminDashboardPage {
 
   protected get salesByDay(): { label: string; total: number; width: number }[] {
     const totals = new Map<string, number>();
-    for (const order of this.orders().filter((item) => this.isOrderPaid(item))) {
+    const creditOrderIds = new Set(this.creditPurchases().map((purchase) => purchase.order_id));
+    for (const order of this.orders().filter((item) => this.isOrderPaid(item) && !creditOrderIds.has(item.id))) {
       const day = order.created_at.slice(0, 10);
       totals.set(day, (totals.get(day) ?? 0) + this.amount(order.total_amount));
+    }
+    for (const purchase of this.creditPurchases()) {
+      const day = purchase.purchase_date.slice(0, 10);
+      totals.set(day, (totals.get(day) ?? 0) + this.amount(purchase.total_amount));
     }
     const values = Array.from(totals, ([day, total]) => ({
       day,
@@ -115,16 +143,19 @@ export class AdminDashboardPage {
     return values.map(({ label, total }) => ({ label, total, width: Math.max(4, total / max * 100) }));
   }
 
-  protected get paymentMethods(): { name: string; total: number; count: number }[] {
-    const groups = new Map<string, { total: number; count: number }>();
+  protected get paymentMethods(): { key: string; origin: string; name: string; total: number; count: number }[] {
+    const groups = new Map<string, { key: string; origin: string; name: string; total: number; count: number }>();
     for (const payment of this.payments().filter((item) => this.isPaid(item))) {
       const name = this.methodName(payment.capture_method);
-      const group = groups.get(name) ?? { total: 0, count: 0 };
+      const loggedIn = Boolean(this.paymentOrderEmployees()[payment.order_id]);
+      const origin = loggedIn ? 'Usuários logados' : 'Visitantes';
+      const key = `${loggedIn ? 'logged-in' : 'visitor'}:${name}`;
+      const group = groups.get(key) ?? { key, origin, name, total: 0, count: 0 };
       group.total += this.amount(payment.paid_amount ?? payment.amount);
       group.count += 1;
-      groups.set(name, group);
+      groups.set(key, group);
     }
-    return Array.from(groups, ([name, value]) => ({ name, ...value })).sort((a, b) => b.total - a.total);
+    return Array.from(groups.values()).sort((a, b) => a.origin.localeCompare(b.origin, 'pt-BR') || b.total - a.total);
   }
 
   protected get paymentCount(): number {
@@ -142,7 +173,7 @@ export class AdminDashboardPage {
     const parentOrigin = JSON.stringify(window.location.origin);
 
     const paymentRows = this.paymentMethods.map((method) => `
-      <tr><td><span class="method-dot"></span>${this.escapeHtml(method.name)}</td><td>${method.count}</td><td class="money">${this.formatMoney(method.total)}</td></tr>
+      <tr><td><span class="method-dot"></span>${this.escapeHtml(method.origin)} · ${this.escapeHtml(method.name)}</td><td>${method.count}</td><td class="money">${this.formatMoney(method.total)}</td></tr>
     `).join('');
     const dailyRows = this.salesByDay.map((day) => `
       <div class="bar-row"><span>${this.escapeHtml(day.label)}</span><div class="bar-track"><i style="width:${day.width}%"></i></div><b>${this.formatMoney(day.total)}</b></div>
@@ -223,6 +254,12 @@ export class AdminDashboardPage {
 
   protected formatDate(value: string): string {
     return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value));
+  }
+
+  protected formatDueDate(value: string | null): string {
+    if (!value) return 'Sem saldo pendente';
+    const [year, month, day] = value.split('-').map(Number);
+    return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long' }).format(new Date(year, month - 1, day));
   }
 
   private formatInputDate(value: string): string {

@@ -30,9 +30,8 @@
 
     <article class="panel payment-panel">
       <div class="panel-heading"><div><h2>Pagamentos recebidos</h2><p>Conciliação por forma de pagamento</p></div></div>
-      @if (!loading() && paymentMethods.length) { <div class="payment-list">@for (method of paymentMethods; track method.name) { <div class="payment-row"><span class="method-mark">{{ method.name === 'Pix' ? 'P' : method.name === 'Dinheiro' ? '$' : 'C' }}</span><div class="method-description"><strong>{{ method.name }}</strong><small>{{ method.count }} {{ method.count === 1 ? 'pagamento' : 'pagamentos' }}</small></div><b>{{ formatMoney(method.total) }}</b></div> }</div> }
+      @if (!loading() && paymentMethods.length) { <div class="payment-list">@for (method of paymentMethods; track method.key) { <div class="payment-row"><span class="method-mark">{{ method.name === 'Pix' ? 'P' : method.name === 'Dinheiro' ? '$' : 'C' }}</span><div class="method-description"><strong>{{ method.name }}</strong><small>{{ method.origin }} · {{ method.count }} {{ method.count === 1 ? 'pagamento' : 'pagamentos' }}</small></div><b>{{ formatMoney(method.total) }}</b></div> }</div> }
       @else { <div class="panel-empty">{{ loading() ? 'Carregando pagamentos…' : 'Nenhum pagamento confirmado neste período.' }}</div> }
-      <div class="reconcile-note"><span>✓</span><div><strong>Conciliação</strong><small>Valores agrupados pelo status de pagamento confirmado.</small></div></div>
     </article>
   </section>
 
@@ -47,8 +46,7 @@
     <article class="panel receivables-panel">
       <div class="panel-heading"><div><h2>Cobranças e fiado</h2><p>Acompanhamento de valores a receber</p></div><span class="subtle-pill">Em aberto</span></div>
       <div class="receivable-total"><small>Saldo em aberto no período</small><strong>{{ loading() ? '…' : formatMoney(openBalance) }}</strong></div>
-      <div class="setup-note"><span>i</span><p>O banco ainda não identifica quais pedidos são fiado nem registra períodos de cobrança. O saldo acima considera pedidos menos pagamentos confirmados.</p></div>
-      <div class="closing-row"><div><strong>Fechamento de cobrança</strong><small>Requer tabela de períodos de cobrança.</small></div><button type="button" disabled title="Aguardando estrutura de períodos de cobrança">Não configurado</button></div>
+      <div class="receivable-due"><small>Vencimento do saldo</small><strong>{{ loading() ? '…' : formatDueDate(openBalanceDueDate) }}</strong></div>
     </article>
   </section>
 
@@ -56,6 +54,6 @@
     <div class="panel-heading"><div><h2>Vendas recentes</h2><p>Pedidos dentro do período selecionado</p></div><span class="subtle-pill">{{ orders().length }} registros</span></div>
     @if (loading()) { <div class="panel-empty">Carregando pedidos…</div> }
     @else if (!orders().length) { <div class="panel-empty">Nenhuma venda encontrada neste período.</div> }
-    @else { <div class="table-scroll"><table><thead><tr><th>Pedido</th><th>Data</th><th>Pagamento</th><th>Status</th><th class="amount-column">Total</th></tr></thead><tbody>@for (order of orders().slice(0, 8); track order.id) { <tr><td class="order-code">{{ order.order_nsu }}</td><td>{{ formatDate(order.created_at) }}</td><td>{{ paymentMethodsForOrder(order.id) }}</td><td><span class="order-status" [class.order-status--paid]="order.status.toLowerCase() === 'paid'">{{ statusLabel(order.status) }}</span></td><td class="amount-column">{{ formatMoney(order.total_amount / 100) }}</td></tr> }</tbody></table></div> }
+    @else { <div class="table-scroll"><table><thead><tr><th>Data</th><th>Pagamento</th><th>Status</th><th class="amount-column">Total</th></tr></thead><tbody>@for (order of orders().slice(0, 8); track order.id) { <tr><td>{{ formatDate(order.created_at) }}</td><td>{{ paymentMethodsForOrder(order.id) }}</td><td><span class="order-status" [class.order-status--paid]="order.status.toLowerCase() === 'paid'">{{ statusLabel(order.status) }}</span></td><td class="amount-column">{{ formatMoney(order.total_amount / 100) }}</td></tr> }</tbody></table></div> }
   </section>
 </section>

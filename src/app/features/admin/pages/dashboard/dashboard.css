@@ -49,11 +49,6 @@ h1 span { font-size: 1.4rem; }
 .method-description strong { color: #444355; font-size: .75rem; }
 .method-description small { color: #9898a2; font-size: .65rem; }
 .payment-row > b { color: #38384c; font-size: .74rem; }
-.reconcile-note { display: flex; align-items: flex-start; gap: .55rem; margin-top: .75rem; padding: .65rem .7rem; border-radius: 8px; background: #f5f6f9; color: #454282; }
-.reconcile-note > span { display: grid; width: 17px; height: 17px; flex: 0 0 17px; place-items: center; border-radius: 50%; background: #e1e2f0; font-size: .65rem; font-weight: 800; }
-.reconcile-note div { display: grid; gap: .18rem; }
-.reconcile-note strong { font-size: .68rem; }
-.reconcile-note small { color: #858493; font-size: .63rem; line-height: 1.4; }
 .lower-grid { grid-template-columns: minmax(0, 1.5fr) minmax(290px, 1fr); }
 .stock-list { display: grid; }
 .stock-row { display: flex; align-items: center; gap: .6rem; min-height: 39px; border-bottom: 1px solid #f0f3f0; }
@@ -66,21 +61,15 @@ h1 span { font-size: 1.4rem; }
 .receivable-total { display: grid; gap: .35rem; padding: .25rem 0 .8rem; }
 .receivable-total small { color: #90919b; font-size: .68rem; }
 .receivable-total strong { color: #333348; font-size: 1.45rem; letter-spacing: -.03em; }
-.setup-note { display: flex; align-items: flex-start; gap: .55rem; margin-bottom: .75rem; padding: .65rem; border: 1px solid #f0e8d2; border-radius: 8px; background: #fffcf4; }
-.setup-note > span { display: grid; width: 16px; height: 16px; flex: 0 0 16px; place-items: center; border-radius: 50%; background: #f5ebcd; color: #9e7f35; font-size: .65rem; font-weight: 750; }
-.setup-note p { margin: 0; color: #897f66; font-size: .65rem; line-height: 1.5; }
-.closing-row { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding-top: .7rem; border-top: 1px solid #eff2ef; }
-.closing-row div { display: grid; gap: .25rem; }
-.closing-row strong { color: #545364; font-size: .69rem; }
-.closing-row small { color: #9999a2; font-size: .62rem; }
-.closing-row button { flex-shrink: 0; border: 1px solid #e7e7eb; border-radius: 7px; background: #f7f8f7; color: #9a9aa3; padding: .4rem .5rem; font-size: .61rem; }
+.receivable-due { display: grid; gap: .35rem; padding-top: .75rem; border-top: 1px solid #eff2ef; }
+.receivable-due small { color: #90919b; font-size: .68rem; }
+.receivable-due strong { color: #545364; font-size: .8rem; }
 .recent-panel { padding-bottom: .2rem; }
 .table-scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; white-space: nowrap; }
 th { padding: .55rem .45rem; border-bottom: 1px solid #ededf1; color: #9999a2; font-size: .62rem; font-weight: 650; text-align: left; }
 td { padding: .68rem .45rem; border-bottom: 1px solid #f1f3f1; color: #747380; font-size: .68rem; }
 tbody tr:last-child td { border-bottom: 0; }
-.order-code { color: #4a4a5d; font-weight: 650; }
 .order-status { display: inline-flex; padding: .24rem .46rem; border-radius: 999px; background: #fbf3df; color: #9c7b30; font-size: .61rem; font-weight: 650; }
 .order-status--paid { background: #eaebf5; color: #3d3884; }
 .amount-column { text-align: right; font-weight: 650; }
