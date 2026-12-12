@@ -166,6 +166,7 @@ export class CreditService {
         try {
           const body = await error.context.json();
           message = body?.error || body?.message || message;
+          if (body?.step) message = `${body.step}: ${message}`;
         } catch {
           // Usa a mensagem retornada pelo cliente se o corpo não for JSON.
         }

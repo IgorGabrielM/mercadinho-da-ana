@@ -41,6 +41,7 @@ Deno.serve(async (req) => {
   let retryLockClaimed = false;
   let retryProviderRequestStarted = false;
   let retryCheckoutExpiry: string | null = null;
+  let currentStep = 'validando sessão';
 
   try {
     const authorization = req.headers.get('Authorization');
@@ -57,6 +58,7 @@ Deno.serve(async (req) => {
     if (authError || !user) {
       return response({ error: 'Sessão inválida.' }, 401);
     }
+    currentStep = 'validando os dados do pagamento';
 
     const body = await req.json();
     const requestedPaymentId =
@@ -156,6 +158,7 @@ Deno.serve(async (req) => {
         return response({ error: 'As alocações do pagamento estão inválidas.' }, 409);
       }
 
+      currentStep = 'consultando cadastro do usuário';
       const profileResult = await adminClient
         .from('profiles')
         .select(
@@ -203,6 +206,7 @@ Deno.serve(async (req) => {
         return response({ error: 'Não foi possível validar as compras deste pagamento.' }, 403);
       }
 
+      currentStep = 'reservando a atualização do checkout';
       const lockExpiry = new Date(Date.now() + RETRY_LOCK_MS).toISOString();
       let claimQuery = adminClient
         .from('credit_payments')
@@ -285,6 +289,7 @@ Deno.serve(async (req) => {
         throw new Error('Não foi possível manter a reserva do checkout.');
       }
 
+      currentStep = 'solicitando link à InfinitePay';
       retryProviderRequestStarted = true;
       const infinitePayResponse = await fetch(
         'https://api.checkout.infinitepay.io/links',
@@ -314,7 +319,7 @@ Deno.serve(async (req) => {
       if (!infinitePayResponse.ok) {
         console.error('Erro retornado pela InfinitePay ao renovar checkout:', checkoutResult);
         retryProviderRequestStarted = false;
-        throw new Error('A InfinitePay não conseguiu criar um novo checkout.');
+        throw new Error(`A InfinitePay recusou o checkout (HTTP ${infinitePayResponse.status}).`);
       }
 
       const checkoutUrl = checkoutResult.url ?? checkoutResult.checkout_url;
@@ -323,6 +328,7 @@ Deno.serve(async (req) => {
         throw new Error('A InfinitePay não retornou um link válido.');
       }
 
+      currentStep = 'salvando o link de pagamento';
       const { data: updatedPayment, error: updateError } = await adminClient
         .from('credit_payments')
         .update({
@@ -381,6 +387,7 @@ Deno.serve(async (req) => {
       return response({ error: 'Não repita a mesma compra nas alocações.' }, 400);
     }
 
+    currentStep = 'consultando cadastro do usuário';
     const profileResult = await adminClient
       .from('profiles')
       .select(
@@ -414,6 +421,7 @@ Deno.serve(async (req) => {
       );
     }
 
+    currentStep = 'reservando o pagamento';
     const orderNsu = newOrderNsu();
     const { data: reservation, error: reservationError } = await userClient.rpc(
       'reserve_credit_payment',
@@ -480,6 +488,7 @@ Deno.serve(async (req) => {
       complement: profile.complemento?.trim() || '',
     };
 
+    currentStep = 'solicitando link à InfinitePay';
     const checkoutExpiresAt = new Date(Date.now() + CHECKOUT_LIFETIME_MS);
     const infinitePayResponse = await fetch(
       'https://api.checkout.infinitepay.io/links',
@@ -514,7 +523,7 @@ Deno.serve(async (req) => {
     const checkoutResult = await infinitePayResponse.json();
     if (!infinitePayResponse.ok) {
       console.error('Erro retornado pela InfinitePay:', checkoutResult);
-      throw new Error('A InfinitePay não conseguiu criar o checkout.');
+      throw new Error(`A InfinitePay recusou o checkout (HTTP ${infinitePayResponse.status}).`);
     }
 
     const checkoutUrl = checkoutResult.url ?? checkoutResult.checkout_url;
@@ -523,6 +532,7 @@ Deno.serve(async (req) => {
       throw new Error('A InfinitePay não retornou um link válido.');
     }
 
+    currentStep = 'salvando o link de pagamento';
     const { data: updatedPayment, error: updateError } = await adminClient
       .from('credit_payments')
       .update({
@@ -548,7 +558,8 @@ Deno.serve(async (req) => {
       reused: false,
     });
   } catch (error) {
-    console.error('Erro ao gerar checkout de fiado:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Falha interna inesperada.';
+    console.error('Erro ao gerar checkout de fiado:', { step: currentStep, error });
 
     if (retryPaymentId && retryLockClaimed) {
       await adminClient
@@ -570,6 +581,6 @@ Deno.serve(async (req) => {
         .eq('status', 'pending');
     }
 
-    return response({ error: 'Não foi possível gerar o pagamento.' }, 500);
+    return response({ error: errorMessage, step: currentStep }, 500);
   }
 });
