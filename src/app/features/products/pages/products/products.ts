@@ -77,12 +77,18 @@ export class ProductsPage {
 
   protected get visibleProducts(): ProductRecord[] {
     const search = this.search().trim().toLocaleLowerCase('pt-BR');
+    const selectedCategory = this.categoryFilter().trim().toLocaleLowerCase('pt-BR');
     return this.products().filter((product) => {
       const matchesSearch = !search || product.name.toLocaleLowerCase('pt-BR').includes(search) ||
         (product.description ?? '').toLocaleLowerCase('pt-BR').includes(search);
-      const matchesCategory = this.categoryFilter() === 'all' || product.category_id === this.categoryFilter();
+      const matchesCategory = selectedCategory === 'all' ||
+        (product.category_id ?? '').trim().toLocaleLowerCase('pt-BR') === selectedCategory;
       return matchesSearch && matchesCategory;
     }).sort((first, second) => Number(second.stock_quantity > 0) - Number(first.stock_quantity > 0));
+  }
+
+  protected setCategoryFilter(categoryId: string): void {
+    this.categoryFilter.set(categoryId.trim() || 'all');
   }
 
   protected categoryName(categoryId: string | null): string {

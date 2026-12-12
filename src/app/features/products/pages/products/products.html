@@ -3,8 +3,6 @@
     <div><p class="eyebrow">{{ isAdmin() ? 'PAINEL ADMINISTRATIVO' : 'MERCADINHO DA ANA' }}</p><h1>{{ isAdmin() ? 'Produtos' : 'Nosso catálogo' }}</h1><p class="subtitle">{{ isAdmin() ? 'Cadastre produtos, organize categorias e mantenha o catálogo atualizado.' : 'Encontre seus produtos favoritos e adicione ao carrinho.' }}</p></div>
     @if (isAdmin()) {
       <div class="header-actions"><button class="secondary-button" type="button" (click)="categoryManagerOpen.set(true)">Categorias</button><button class="primary-button" type="button" (click)="openCreate()"><span>＋</span> Novo produto</button></div>
-    } @else {
-      <div class="cart-indicator"><span>🛒</span><div><strong>{{ cartCount }} {{ cartCount === 1 ? 'item' : 'itens' }}</strong><small>{{ formatMoney(cartTotal) }}</small></div></div>
     }
   </header>
 
@@ -14,7 +12,13 @@
   @if (paymentRedirecting()) {
     <div class="payment-redirect-backdrop" role="status" aria-live="polite">
       <div class="payment-redirect-message">
-        <span class="payment-redirect-spinner" aria-hidden="true"></span>
+        <svg class="payment-redirect-spinner" viewBox="0 0 32 32" role="presentation" aria-hidden="true">
+          <g>
+            <circle cx="16" cy="16" r="13" fill="none" stroke="#dbeafe" stroke-width="3" />
+            <path d="M16 3a13 13 0 0 1 13 13" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round" />
+            <animateTransform attributeName="transform" type="rotate" from="0 16 16" to="360 16 16" dur="0.8s" repeatCount="indefinite" />
+          </g>
+        </svg>
         <strong>Redirecionando para o pagamento</strong>
         <p>Por favor, aguarde.</p>
       </div>
@@ -23,7 +27,7 @@
 
   <div class="catalog-toolbar">
     <label class="search-box"><span aria-hidden="true">⌕</span><input type="search" placeholder="Buscar produtos..." [ngModel]="search()" (ngModelChange)="search.set($event)" /></label>
-    <label class="category-select"><span>Categoria</span><select [ngModel]="categoryFilter()" (ngModelChange)="categoryFilter.set($event)"><option value="all">Todas</option>@for (category of categories(); track category.id) { <option [value]="category.id">{{ category.name }}</option> }</select></label>
+    <label class="category-select"><span>Categoria</span><select [value]="categoryFilter()" (change)="setCategoryFilter($any($event.target).value)"><option value="all">Todas</option>@for (category of categories(); track category.id) { <option [value]="category.id">{{ category.name }}</option> }</select></label>
   </div>
 
   @if (loading()) { <div class="loading-state">Carregando produtos…</div> }

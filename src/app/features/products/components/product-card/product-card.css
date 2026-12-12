@@ -3,9 +3,8 @@
 .product-card--inactive { opacity: .76; }
 .product-image { position: relative; display: grid; aspect-ratio: 1.5 / 1; place-items: center; overflow: hidden; background: #f2f3f6; }
 .product-image img { width: 100%; height: 100%; object-fit: cover; }
-.image-placeholder { display: grid; justify-items: center; gap: .35rem; color: #ade8f4; }
-.image-placeholder span { font-size: 2.3rem; }
-.image-placeholder small { color: #9193a2; font-size: .62rem; letter-spacing: .05em; }
+.image-placeholder { display: grid; place-items: center; color: var(--color-primary, #2563eb); }
+.image-placeholder svg { width: 48px; height: 48px; }
 .inactive-tag { position: absolute; top: .6rem; left: .6rem; border-radius: 999px; background: #fff; color: #a35c52; padding: .3rem .5rem; font-size: .64rem; font-weight: 700; }
 .edit-image-action { position: absolute; right: .55rem; bottom: .55rem; display: grid; width: 31px; height: 31px; place-items: center; border: 0; border-radius: 50%; background: #ffffffed; color: #424262; font-size: 1rem; cursor: pointer; box-shadow: 0 2px 9px #0002; }
 .product-info { padding: .8rem .85rem .75rem; }
