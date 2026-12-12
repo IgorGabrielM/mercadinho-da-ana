@@ -37,7 +37,16 @@
 
             <div class="mb-3 flex flex-col gap-2">
                 <label for="password" class="text-xs font-semibold text-[#353448]">Senha</label>
-                <input id="password" type="password" formControlName="password" placeholder="Digite sua senha" autocomplete="current-password" class="min-h-12 w-full rounded-xl border border-[#dcdde5] bg-[#fbfcfb] px-3.5 text-sm outline-none transition focus:border-[#4e4383] focus:bg-white focus:ring-4 focus:ring-primary/10 placeholder:text-[#a5a5af]" />
+                <div class="relative">
+                    <input id="password" [type]="passwordVisible() ? 'text' : 'password'" formControlName="password" placeholder="Digite sua senha" autocomplete="current-password" class="min-h-12 w-full rounded-xl border border-[#dcdde5] bg-[#fbfcfb] px-3.5 pr-16 text-sm outline-none transition focus:border-[#4e4383] focus:bg-white focus:ring-4 focus:ring-primary/10 placeholder:text-[#a5a5af]" />
+                    <button type="button" class="absolute inset-y-0 right-2 my-auto grid size-9 place-items-center rounded-lg text-primary hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-primary" [attr.aria-label]="passwordVisible() ? 'Ocultar senha' : 'Mostrar senha'" [title]="passwordVisible() ? 'Ocultar senha' : 'Mostrar senha'" (click)="passwordVisible.set(!passwordVisible())">
+                        @if (passwordVisible()) {
+                            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A11 11 0 0 1 12 5c5 0 9 4 10 7a11.8 11.8 0 0 1-3 4.2"/><path d="M6.2 6.2A12 12 0 0 0 2 12s3.5 7 10 7a11 11 0 0 0 4-.7"/></svg>
+                        } @else {
+                            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                        }
+                    </button>
+                </div>
                 @if (loginForm.controls.password.touched && loginForm.controls.password.invalid) {
                     <span class="text-xs text-[#b7483c]">A senha deve ter pelo menos 6 caracteres.</span>
                 }

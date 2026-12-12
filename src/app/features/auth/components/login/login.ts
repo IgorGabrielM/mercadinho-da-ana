@@ -25,6 +25,7 @@ export class Login {
 
     loading = false;
     protected readonly errorMessage = signal('');
+    protected readonly passwordVisible = signal(false);
 
     protected onLogoClick(): void {
         const now = Date.now();

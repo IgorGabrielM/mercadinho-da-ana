@@ -32,6 +32,8 @@ export class Register implements OnInit {
     protected readonly errorMessage = signal('');
     protected readonly successMessage = signal('');
     protected readonly cepError = signal('');
+    protected readonly passwordVisible = signal(false);
+    protected readonly confirmPasswordVisible = signal(false);
 
     registerForm = this.fb.nonNullable.group({
         fullName: [
