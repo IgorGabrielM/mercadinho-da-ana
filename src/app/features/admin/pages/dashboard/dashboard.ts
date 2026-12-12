@@ -137,6 +137,7 @@ export class AdminDashboardPage {
       this.errorMessage.set('O navegador bloqueou a janela do relatório. Permita pop-ups e tente novamente.');
       return;
     }
+    const dashboardUrl = JSON.stringify(new URL('/dashboard', window.location.origin).href);
 
     const paymentRows = this.paymentMethods.map((method) => `
       <tr><td><span class="method-dot"></span>${this.escapeHtml(method.name)}</td><td>${method.count}</td><td class="money">${this.formatMoney(method.total)}</td></tr>
@@ -162,7 +163,7 @@ export class AdminDashboardPage {
       <title>Relatório de vendas - ${periodLabel}</title>
       <style>
         *{box-sizing:border-box}body{margin:0;background:#f4f7f4;color:#272637;font:13px Inter,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-        .report{max-width:1000px;margin:28px auto;padding:34px;background:#fff;border:1px solid #e5e6eb;border-radius:14px}
+        .report{max-width:1000px;margin:28px auto;padding:34px;background:#fff;border:1px solid #e5e6eb;border-radius:14px}.screen-actions{display:flex;justify-content:flex-end;margin-bottom:12px}.return-button{border:1px solid #e4e5ea;border-radius:8px;background:#fff;color:#353473;padding:9px 12px;font:600 13px Arial,sans-serif;cursor:pointer}
         .header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px solid #e8e9ed;padding-bottom:20px;margin-bottom:20px}
         .brand{font-size:11px;font-weight:800;letter-spacing:2px;color:#2563eb}.title{margin:8px 0 4px;font-size:26px;color:#1d4ed8}.subtitle{margin:0;color:#7d7d89;font-size:12px}.period{padding:8px 12px;border:1px solid #e4e5eb;border-radius:8px;color:#545264;font-size:11px}
         .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:20px 0}.metric{border:1px solid #e8e9ed;border-radius:10px;padding:14px}.metric span{display:block;color:#7d7d89;font-size:10px}.metric strong{display:block;margin-top:8px;color:#2a293d;font-size:20px}.metric small{display:block;margin-top:5px;color:#92939d;font-size:9px}
@@ -170,9 +171,10 @@ export class AdminDashboardPage {
         .bars{display:grid;gap:9px}.bar-row{display:grid;grid-template-columns:52px 1fr 82px;gap:9px;align-items:center;font-size:10px;color:#797885}.bar-row b{text-align:right;color:#545364;font-size:10px}.bar-track{height:8px;background:#f0f1f4;border-radius:8px;overflow:hidden}.bar-track i{display:block;height:100%;background:#39347b;border-radius:8px}
         table{width:100%;border-collapse:collapse}th{padding:8px 6px;border-bottom:1px solid #e9eaee;color:#8b8b97;font-size:9px;text-align:left}td{padding:9px 6px;border-bottom:1px solid #f0f3f0;color:#656574;font-size:10px}tr:last-child td{border-bottom:0}.money{text-align:right;font-weight:700;color:#424055}.method-dot{display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:#444381}
         .stock-empty{padding:15px;color:#92939d;text-align:center;font-size:11px}.footer{margin-top:16px;padding-top:12px;border-top:1px solid #e8e9ed;color:#9a9aa4;font-size:9px;text-align:right}
-        @page{size:A4;margin:12mm}@media print{body{background:#fff}.report{max-width:none;margin:0;padding:0;border:0;border-radius:0}.header{margin-bottom:14px}.metric{padding:11px}.panel{padding:12px}.columns{gap:10px;margin:10px 0}thead{display:table-header-group}tr{break-inside:avoid}}
+        @page{size:A4;margin:12mm}@media print{body{background:#fff}.report{max-width:none;margin:0;padding:0;border:0;border-radius:0}.screen-actions{display:none}.header{margin-bottom:14px}.metric{padding:11px}.panel{padding:12px}.columns{gap:10px;margin:10px 0}thead{display:table-header-group}tr{break-inside:avoid}}
         @media screen and (max-width:700px){.report{margin:0;padding:18px;border-radius:0}.metrics{grid-template-columns:repeat(2,1fr)}.columns{grid-template-columns:1fr}}
       </style></head><body><main class="report">
+        <nav class="screen-actions"><button class="return-button" type="button" onclick="returnToDashboard()">← Voltar ao painel</button></nav>
         <header class="header"><div><div class="brand">MERCADINHO DA ANA · ADMINISTRAÇÃO</div><h1 class="title">Relatório de vendas</h1><p class="subtitle">Resumo de vendas, recebimentos e estoque</p></div><div class="period">Período: <strong>${this.escapeHtml(periodLabel)}</strong></div></header>
         <section class="metrics">
           <article class="metric"><span>Vendas concluídas</span><strong>${this.formatMoney(this.salesTotal)}</strong><small>${this.completedOrderCount} pedidos</small></article>
@@ -189,7 +191,14 @@ export class AdminDashboardPage {
           <article class="panel"><h2>Estoque que precisa de atenção</h2><p class="hint">Produtos ativos com 5 unidades ou menos</p>${productRows ? `<table><thead><tr><th>Produto</th><th>Quantidade</th></tr></thead><tbody>${productRows}</tbody></table>` : '<div class="stock-empty">Nenhum alerta de estoque.</div>'}</article>
         </section>
         <footer class="footer">Relatório gerado em ${this.formatDate(new Date().toISOString())} · Mercadinho da Ana</footer>
-      </main><script>window.addEventListener('load',()=>setTimeout(()=>window.print(),250));</script></body></html>`);
+      </main><script>
+        function returnToDashboard(){
+          if(window.opener&&!window.opener.closed){window.close();if(window.closed)return;}
+          window.location.replace(${dashboardUrl});
+        }
+        window.addEventListener('afterprint',()=>setTimeout(returnToDashboard,150));
+        window.addEventListener('load',()=>setTimeout(()=>window.print(),250));
+      </script></body></html>`);
     printWindow.document.close();
   }
 
