@@ -115,12 +115,15 @@ export class AdminUsersService {
   }
 
   async updateRole(userId: string, role: UserProfile['role']): Promise<void> {
-    const { error } = await this.supabaseService.client
+    const { data, error } = await this.supabaseService.client
       .from('profiles')
       .update({ role })
-      .eq('id', userId);
+      .eq('id', userId)
+      .select('id, role')
+      .maybeSingle();
 
     if (error) throw new Error(error.message || 'Não foi possível alterar o perfil.');
+    if (!data) throw new Error('O perfil não foi alterado. Verifique se a migração de permissões foi aplicada e se sua conta é administradora.');
   }
 
   async setActive(userId: string, isActive: boolean): Promise<void> {
@@ -132,6 +135,6 @@ export class AdminUsersService {
       .maybeSingle();
 
     if (error) throw new Error(error.message || 'Não foi possível atualizar o acesso.');
-    if (!data) throw new Error('O perfil não foi atualizado. Verifique as permissões no banco de dados.');
+    if (!data) throw new Error('O acesso não foi alterado. Verifique se a migração de permissões foi aplicada e se sua conta é administradora.');
   }
 }

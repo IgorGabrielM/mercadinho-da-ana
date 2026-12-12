@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
     FormBuilder,
@@ -29,9 +29,9 @@ export class Register implements OnInit {
     loading = false;
     cepLoading = false;
 
-    errorMessage = '';
-    successMessage = '';
-    cepError = '';
+    protected readonly errorMessage = signal('');
+    protected readonly successMessage = signal('');
+    protected readonly cepError = signal('');
 
     registerForm = this.fb.nonNullable.group({
         fullName: [
@@ -121,10 +121,10 @@ export class Register implements OnInit {
                 this.enableGoogleSignupMode(user);
             }
         } catch (error) {
-            this.errorMessage =
+            this.errorMessage.set(
                 error instanceof Error
                     ? error.message
-                    : 'Não foi possível recuperar os dados da conta Google.';
+                    : 'Não foi possível recuperar os dados da conta Google.');
         }
     }
 
@@ -165,8 +165,8 @@ export class Register implements OnInit {
             return;
         }
 
-        this.errorMessage = '';
-        this.successMessage = '';
+        this.errorMessage.set('');
+        this.successMessage.set('');
         this.loading = true;
 
         try {
@@ -174,10 +174,10 @@ export class Register implements OnInit {
                 `${window.location.origin}/register?google=1`
             );
         } catch (error) {
-            this.errorMessage =
+            this.errorMessage.set(
                 error instanceof Error
                     ? error.message
-                    : 'Não foi possível iniciar o cadastro com Google.';
+                    : 'Não foi possível iniciar o cadastro com Google.');
             this.loading = false;
         }
     }
@@ -204,13 +204,13 @@ export class Register implements OnInit {
             return;
         }
 
-        this.errorMessage = '';
-        this.successMessage = '';
+        this.errorMessage.set('');
+        this.successMessage.set('');
         this.currentStep = 2;
     }
 
     previousStep(): void {
-        this.errorMessage = '';
+        this.errorMessage.set('');
         this.currentStep = 1;
     }
 
@@ -218,7 +218,7 @@ export class Register implements OnInit {
         const cep = this.registerForm.controls.cep.value
             .replace(/\D/g, '');
 
-        this.cepError = '';
+        this.cepError.set('');
 
         if (cep.length !== 8) {
             return;
@@ -230,7 +230,7 @@ export class Register implements OnInit {
             const result = await this.cepService.search(cep);
 
             if (!result) {
-                this.cepError = 'CEP não encontrado.';
+                this.cepError.set('CEP não encontrado.');
                 return;
             }
 
@@ -242,10 +242,10 @@ export class Register implements OnInit {
                 complemento: result.complemento
             });
         } catch (error) {
-            this.cepError =
+            this.cepError.set(
                 error instanceof Error
                     ? error.message
-                    : 'Não foi possível consultar o CEP.';
+                    : 'Não foi possível consultar o CEP.');
         } finally {
             this.cepLoading = false;
         }
@@ -312,8 +312,8 @@ export class Register implements OnInit {
             estado: estado.toUpperCase()
         };
 
-        this.errorMessage = '';
-        this.successMessage = '';
+        this.errorMessage.set('');
+        this.successMessage.set('');
         this.loading = true;
 
         try {
@@ -331,17 +331,17 @@ export class Register implements OnInit {
                 );
 
                 if (!profile) {
-                    this.successMessage = `Enviamos um e-mail de confirmação para ${email.trim()}. Confirme seu endereço de e-mail para conseguir acessar sua conta.`;
+                    this.successMessage.set(`Enviamos um e-mail de confirmação para ${email.trim()}. Confirme seu endereço de e-mail para conseguir acessar sua conta.`);
                     return;
                 }
             }
 
             await this.router.navigate(['/produtos']);
         } catch (error) {
-            this.errorMessage =
+            this.errorMessage.set(
                 error instanceof Error
                     ? error.message
-                    : 'Não foi possível realizar o cadastro.';
+                    : 'Não foi possível realizar o cadastro.');
         } finally {
             this.loading = false;
         }

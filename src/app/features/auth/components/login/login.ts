@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
     FormBuilder,
@@ -24,7 +24,7 @@ export class Login {
     private lastLogoClickAt = 0;
 
     loading = false;
-    errorMessage = '';
+    protected readonly errorMessage = signal('');
 
     protected onLogoClick(): void {
         const now = Date.now();
@@ -49,6 +49,21 @@ export class Login {
         ]]
     });
 
+    async signInWithGoogle(): Promise<void> {
+        if (this.loading) return;
+        this.loading = true;
+        this.errorMessage.set('');
+        try {
+            await this.authService.signInWithGoogle();
+        } catch (error) {
+            this.errorMessage.set(error instanceof Error
+                ? error.message
+                : 'Não foi possível entrar com Google.');
+        } finally {
+            this.loading = false;
+        }
+    }
+
     async onSubmit(): Promise<void> {
         if (this.loginForm.invalid || this.loading) {
             this.loginForm.markAllAsTouched();
@@ -56,7 +71,7 @@ export class Login {
         }
 
         this.loading = true;
-        this.errorMessage = '';
+        this.errorMessage.set('');
 
         const { email, password } = this.loginForm.getRawValue();
 
@@ -65,10 +80,10 @@ export class Login {
 
             await this.router.navigate([profile.role === 'admin' ? '/dashboard' : '/produtos']);
         } catch (error) {
-            this.errorMessage =
+            this.errorMessage.set(
                 error instanceof Error
                     ? error.message
-                    : 'Não foi possível realizar o login.';
+                    : 'Não foi possível realizar o login.');
         } finally {
             this.loading = false;
         }
