@@ -53,9 +53,11 @@ export interface NavItem {
 
       <nav class="sidebar__nav">
         @for (item of items(); track item.route) {
-          @if (isAdmin() || (item.route !== '/estoque' && item.route !== '/usuarios' && item.route !== '/movimentacoes-estoque')) {
-          @if ((isAdmin() || item.route !== '/dashboard') &&
-               (!isAdmin() || (item.route !== '/meu-fiado' && item.route !== '/historico-compras'))) {
+          @if ((isGuest() && item.route === '/produtos') ||
+               (!isGuest() &&
+                (isAdmin() || (item.route !== '/estoque' && item.route !== '/usuarios' && item.route !== '/movimentacoes-estoque')) &&
+                (isAdmin() || item.route !== '/dashboard') &&
+                (!isAdmin() || (item.route !== '/meu-fiado' && item.route !== '/historico-compras')))) {
           <a
             [routerLink]="item.route === '/dashboard' && !isAdmin() ? '/produtos' : item.route"
             routerLinkActive="is-active"
@@ -272,6 +274,7 @@ export class SidebarComponent implements OnInit {
     protected readonly isCollapsed = signal(false);
     protected readonly isMobileOpen = signal(false);
     protected readonly isAdmin = signal(false);
+    protected readonly isGuest = signal(false);
     protected readonly userName = signal('');
     protected readonly userEmail = signal('');
 
@@ -281,11 +284,13 @@ export class SidebarComponent implements OnInit {
                 this.authService.getCurrentProfile(),
                 this.authService.getCurrentUser()
             ]);
+            this.isGuest.set(!user);
             this.isAdmin.set(profile?.is_active === true && profile.role === 'admin');
             this.userName.set(profile?.full_name || '');
             this.userEmail.set(user?.email || '');
         } catch {
             this.isAdmin.set(false);
+            this.isGuest.set(!(await this.authService.getCurrentSession().catch(() => null)));
         }
     }
 
@@ -303,9 +308,13 @@ export class SidebarComponent implements OnInit {
     }
 
     protected async logout(): Promise<void> {
-        await this.authService.logout();
-        this.isAdmin.set(false);
-        this.closeMobile();
-        await this.router.navigateByUrl('/login');
+        try {
+            if (!this.isGuest()) await this.authService.logout();
+        } finally {
+            this.isAdmin.set(false);
+            this.isGuest.set(false);
+            this.closeMobile();
+            await this.router.navigateByUrl('/login');
+        }
     }
 }
