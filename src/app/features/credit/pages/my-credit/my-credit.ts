@@ -5,8 +5,6 @@ import { CreditOrderItem, CreditPayment, CreditPaymentAllocation, CreditPaymentA
 interface DueGroup {
   dueDate: string;
   purchases: CreditPurchase[];
-  originalAmount: number;
-  paidAmount: number;
   balance: number;
 }
 
@@ -30,6 +28,7 @@ export class MyCreditPage {
   protected readonly paymentError = signal('');
   protected readonly paymentNotice = signal('');
   protected readonly paymentBusy = signal(false);
+  protected readonly resumingPaymentId = signal<string | null>(null);
   protected readonly pendingCheckoutUrl = signal<string | null>(null);
   protected readonly selectedPurchases = signal<Record<string, true>>({});
   protected readonly detailError = signal('');
@@ -132,8 +131,8 @@ export class MyCreditPage {
   }
 
   protected async resumePendingPayment(payment: CreditPayment): Promise<void> {
-    if (this.paymentBusy() || (payment.status ?? '').toLocaleLowerCase('pt-BR') !== 'pending') return;
-    this.paymentBusy.set(true);
+    if (this.paymentBusy() || this.resumingPaymentId() || (payment.status ?? '').toLocaleLowerCase('pt-BR') !== 'pending') return;
+    this.resumingPaymentId.set(payment.id);
     this.paymentError.set('');
     this.paymentNotice.set('Verificando o checkout pendente…');
     try {
@@ -151,8 +150,16 @@ export class MyCreditPage {
       this.paymentNotice.set('');
       this.paymentError.set(error instanceof Error ? error.message : 'Não foi possível retomar o pagamento. Tente novamente.');
     } finally {
-      this.paymentBusy.set(false);
+      this.resumingPaymentId.set(null);
     }
+  }
+
+  protected isResumingPayment(paymentId: string | null): boolean {
+    return !!paymentId && this.resumingPaymentId() === paymentId;
+  }
+
+  protected get savedCheckoutPaymentId(): string | null {
+    return this.readSavedCheckoutId();
   }
 
   protected async resumeSavedCheckout(): Promise<void> {
@@ -161,41 +168,13 @@ export class MyCreditPage {
     if (payment) await this.resumePendingPayment(payment);
   }
 
-  protected get totalOpen(): number {
-    return this.purchases().reduce((sum, purchase) => sum + this.balance(purchase), 0);
-  }
-
-  protected get totalPaid(): number {
-    return this.purchases().reduce((sum, purchase) => sum + this.paidAmount(purchase), 0);
-  }
-
-  protected get totalOverdue(): number {
-    const today = this.todayKey();
-    return this.purchases().reduce((sum, purchase) =>
-      purchase.due_date.slice(0, 10) < today && this.balance(purchase) > 0
-        ? sum + this.balance(purchase)
-        : sum, 0);
-  }
-
-  protected get nextDueDate(): string | null {
-    const today = this.todayKey();
-    return this.purchases()
-      .filter((purchase) => purchase.due_date.slice(0, 10) > today && this.balance(purchase) > 0)
-      .map((purchase) => purchase.due_date.slice(0, 10))
-      .sort((first, second) => first.localeCompare(second))[0] ?? null;
-  }
-
-  protected get nextDueBalance(): number {
-    const nextDate = this.nextDueDate;
-    if (!nextDate) return 0;
-    return this.purchases()
-      .filter((purchase) => purchase.due_date.slice(0, 10) === nextDate && this.balance(purchase) > 0)
-      .reduce((sum, purchase) => sum + this.balance(purchase), 0);
+  protected get openPurchases(): CreditPurchase[] {
+    return this.purchases().filter((purchase) => this.balance(purchase) > 0);
   }
 
   protected get dueGroups(): DueGroup[] {
     const groups = new Map<string, CreditPurchase[]>();
-    for (const purchase of this.purchases()) {
+    for (const purchase of this.openPurchases) {
       const dueDate = purchase.due_date.slice(0, 10);
       groups.set(dueDate, [...(groups.get(dueDate) ?? []), purchase]);
     }
@@ -203,8 +182,6 @@ export class MyCreditPage {
     return Array.from(groups, ([dueDate, purchases]) => ({
       dueDate,
       purchases,
-      originalAmount: purchases.reduce((sum, purchase) => sum + purchase.total_amount, 0),
-      paidAmount: purchases.reduce((sum, purchase) => sum + this.paidAmount(purchase), 0),
       balance: purchases.reduce((sum, purchase) => sum + this.balance(purchase), 0)
     })).sort((first, second) => first.dueDate.localeCompare(second.dueDate));
   }

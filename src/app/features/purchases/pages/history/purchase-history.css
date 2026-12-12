@@ -1,7 +1,8 @@
 .history-page {
-    width: min(100%, 1180px);
+    width: 100%;
+    max-width: 1240px;
     margin: 0 auto;
-    padding: 0 clamp(1rem, 3vw, 2.5rem) 3rem;
+    padding-bottom: 3rem;
     color: #353444;
 }
 
@@ -28,17 +29,17 @@
 
 .history-eyebrow {
     margin: 0 0 .35rem;
-    color: #e5383b;
+    color: #2563eb;
     font-size: .65rem;
     font-weight: 750;
     letter-spacing: .12em;
 }
 
 .history-refresh {
-    border: 1px solid #e8d5d4;
+    border: 1px solid #bfdbfe;
     border-radius: 9px;
     background: white;
-    color: #c52d31;
+    color: #1d4ed8;
     padding: .6rem .85rem;
     font-size: .75rem;
     font-weight: 650;
@@ -80,7 +81,7 @@
 }
 
 .history-summary article:last-child strong {
-    color: #ce3336;
+    color: #2563eb;
 }
 
 .history-list {
@@ -133,9 +134,9 @@
 }
 
 .history-filters button.is-selected {
-    border-color: #e5383b;
-    background: #fff1f1;
-    color: #c62d31;
+    border-color: #2563eb;
+    background: #eff6ff;
+    color: #1d4ed8;
     font-weight: 700;
 }
 
@@ -196,9 +197,23 @@
     height: 36px;
     place-items: center;
     border-radius: 10px;
-    background: #fff0f0;
-    color: #e5383b;
+    background: #eff6ff;
+    color: #2563eb;
     font-size: 1rem;
+}
+
+.history-pix-icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 9px;
+    background: #fff;
+    object-fit: contain;
+}
+
+.history-credit-icon {
+    width: 20px;
+    height: 20px;
+    color: #2563eb;
 }
 
 .history-entry-main, .history-entry-total {
@@ -239,7 +254,7 @@
 
 .history-badge--paid {
     background: #eaebf5;
-    color: #3d3884;
+    color: #1d4ed8;
 }
 
 .history-badge--cancelled {
@@ -375,8 +390,8 @@
 .history-spinner {
     width: 23px;
     height: 23px;
-    border: 2px solid #f4d7d7;
-    border-top-color: #e5383b;
+    border: 2px solid #dbeafe;
+    border-top-color: #2563eb;
     border-radius: 50%;
     animation: history-spin .8s linear infinite;
 }

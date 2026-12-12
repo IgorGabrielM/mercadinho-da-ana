@@ -49,8 +49,16 @@
                     <article class="history-entry" [class.is-expanded]="expandedId() === purchase.id">
                         <button class="history-entry-button" type="button"
                                 [attr.aria-expanded]="expandedId() === purchase.id" (click)="toggle(purchase.id)">
-                            <span class="history-entry-icon"
-                                  aria-hidden="true">{{ purchase.kind === 'credit' ? '◷' : '▣' }}</span>
+                            <span class="history-entry-icon" aria-hidden="true">
+                                @if (purchase.kind === 'credit') {
+                                    <svg class="history-credit-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="12" cy="12" r="9"></circle>
+                                        <path d="M12 7v5l3 2"></path>
+                                    </svg>
+                                } @else {
+                                    <img class="history-pix-icon" src="https://play-lh.googleusercontent.com/AchFp8W4quFheGnYsBfsmpCGro2Ab5q93g-oE53MBgWh6IgLKr56phmrsB56_cJqnK_T9itjN0z1lO2vWed_=w240-h480-rw" alt="" loading="lazy" referrerpolicy="no-referrer" />
+                                }
+                            </span>
                             <span class="history-entry-main"><strong>Pedido {{ purchase.reference }}</strong><small>{{ date(purchase.date) }}
                                 · {{ purchase.kind === 'credit' ? 'Fiado' : 'Pix' }}</small></span>
                             <span class="history-entry-total"><strong>{{ money(purchase.total) }}</strong><small>{{ purchase.paymentStatus === 'paid' ? 'Pago' : purchase.paymentStatus === 'partial' ? 'Parcialmente pago' : purchase.paymentStatus === 'cancelled' ? 'Cancelado' : 'Pendente' }}</small></span>

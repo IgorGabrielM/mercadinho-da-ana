@@ -336,7 +336,7 @@ export class Register implements OnInit {
                 }
             }
 
-            await this.router.navigate(['/checkout-teste']);
+            await this.router.navigate(['/products']);
         } catch (error) {
             this.errorMessage =
                 error instanceof Error

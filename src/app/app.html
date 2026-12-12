@@ -1,6 +1,25 @@
 <!-- src/app/app.html -->
 <app-toast-container />
 <app-global-loader />
+@if (installPromptVisible()) {
+    <div class="install-prompt-backdrop">
+        <section class="install-prompt" role="dialog" aria-modal="true" aria-labelledby="install-prompt-title">
+            <div class="install-prompt__icon" aria-hidden="true">M</div>
+            @if (installInstructionsVisible()) {
+                <h2 id="install-prompt-title">Como adicionar à tela inicial</h2>
+                <p>{{ installInstructions() }}</p>
+                <button class="install-prompt__primary" type="button" (click)="dismissInstallPrompt()">Entendi</button>
+            } @else {
+                <h2 id="install-prompt-title">Adicione o Mercadinho da Ana à sua tela inicial</h2>
+                <p>Tenha acesso rápido ao site pelo ícone na tela inicial do seu celular.</p>
+                <button class="install-prompt__primary" type="button" (click)="installSite()">
+                    {{ iosInstall() ? 'Como adicionar' : 'Adicionar à tela inicial' }}
+                </button>
+                <button class="install-prompt__secondary" type="button" (click)="dismissInstallPrompt()">Agora não</button>
+            }
+        </section>
+    </div>
+}
 @if (navigating()) {
     <div class="navigation-progress" role="progressbar" aria-label="Abrindo página"></div>
 }

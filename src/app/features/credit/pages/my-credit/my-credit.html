@@ -3,7 +3,6 @@
     <div>
       <p class="credit-eyebrow">MINHA CONTA</p>
       <h1>Meu Fiado</h1>
-      <p class="credit-subtitle">Acompanhe suas compras, vencimentos e pagamentos.</p>
     </div>
   </header>
 
@@ -14,8 +13,8 @@
     <div class="credit-payment-notice" role="status">
       <span>{{ paymentNotice() }}</span>
       @if (pendingCheckoutUrl()) {
-        <button type="button" [disabled]="paymentBusy()" (click)="resumeSavedCheckout()">
-          @if (paymentBusy()) { <span class="credit-payment-spinner" aria-hidden="true"></span> Preparando… }
+        <button type="button" [disabled]="paymentBusy() || isResumingPayment(savedCheckoutPaymentId)" (click)="resumeSavedCheckout()">
+          @if (isResumingPayment(savedCheckoutPaymentId)) { <span class="credit-payment-spinner" aria-hidden="true"></span> Preparando… }
           @else { Retomar pagamento <span aria-hidden="true">→</span> }
         </button>
       }
@@ -23,19 +22,12 @@
   }
   @if (paymentError()) { <div class="credit-payment-error" role="alert">{{ paymentError() }}</div> }
 
-  <section class="credit-metrics" aria-label="Resumo do fiado">
-    <article class="credit-metric"><span class="credit-metric-icon credit-metric-icon--open">◷</span><div><small>Total em aberto</small><strong>{{ loading() ? '…' : formatMoney(totalOpen) }}</strong></div></article>
-    <article class="credit-metric"><span class="credit-metric-icon credit-metric-icon--paid">✓</span><div><small>Total já pago</small><strong>{{ loading() ? '…' : formatMoney(totalPaid) }}</strong></div></article>
-    <article class="credit-metric"><span class="credit-metric-icon credit-metric-icon--late">!</span><div><small>Total vencido</small><strong>{{ loading() ? '…' : formatMoney(totalOverdue) }}</strong></div></article>
-    <article class="credit-metric credit-metric--next"><span class="credit-metric-icon credit-metric-icon--next">⌁</span><div><small>Próximo vencimento</small><strong>{{ loading() ? '…' : nextDueDate ? formatDate(nextDueDate) : 'Nenhum pendente' }}</strong><small class="credit-next-amount">{{ loading() ? '' : nextDueDate ? formatMoney(nextDueBalance) + ' em aberto' : 'Sem vencimentos futuros' }}</small></div></article>
-  </section>
-
-  <div class="credit-list-heading"><div><h2>Compras por vencimento</h2><p>Marque uma ou mais compras para pagar o saldo integral de cada uma.</p></div><span class="credit-count">{{ purchases().length }} {{ purchases().length === 1 ? 'compra' : 'compras' }}</span></div>
+  <div class="credit-list-heading"><div><h2>Débitos em aberto</h2><p>Selecione as compras que deseja incluir neste pagamento.</p></div><span class="credit-count">{{ openPurchases.length }} {{ openPurchases.length === 1 ? 'débito' : 'débitos' }}</span></div>
 
   @if (loading()) {
     <div class="credit-state" role="status"><span class="credit-spinner"></span><strong>Carregando seu fiado…</strong></div>
-  } @else if (!errorMessage() && !purchases().length) {
-    <div class="credit-state credit-empty"><span aria-hidden="true">◷</span><strong>Você ainda não tem compras no fiado</strong><small>Suas compras e pagamentos aparecerão aqui.</small></div>
+  } @else if (!errorMessage() && !openPurchases.length) {
+    <div class="credit-state credit-empty"><span aria-hidden="true">✓</span><strong>Você não tem débitos em aberto</strong><small>Quando houver saldo pendente, suas compras aparecerão aqui para você selecionar e pagar.</small></div>
   } @else if (!errorMessage()) {
     <div class="credit-groups">
       @for (group of dueGroups; track group.dueDate) {
@@ -43,11 +35,9 @@
           <header class="credit-due-heading">
             <div class="credit-due-title"><span class="credit-calendar-icon" aria-hidden="true">▦</span><div><small>VENCIMENTO</small><h3>{{ formatDate(group.dueDate) }}</h3></div></div>
             <div class="credit-due-totals">
-              <div><small>Original</small><strong>{{ formatMoney(group.originalAmount) }}</strong></div>
-              <div><small>Pago</small><strong>{{ formatMoney(group.paidAmount) }}</strong></div>
-              <div><small>Em aberto</small><strong>{{ formatMoney(group.balance) }}</strong></div>
+              <div><small>Total em aberto neste vencimento</small><strong>{{ formatMoney(group.balance) }}</strong></div>
               <span class="credit-count">{{ group.purchases.length }} {{ group.purchases.length === 1 ? 'compra' : 'compras' }}</span>
-              <button class="credit-group-select" type="button" [disabled]="!hasAvailablePayments(group) || paymentBusy()" (click)="toggleDueGroupPayments(group)"><span aria-hidden="true">{{ isDueGroupSelected(group) ? '✓' : '+' }}</span>{{ isDueGroupSelected(group) ? 'Limpar seleção' : 'Selecionar todas disponíveis' }}</button>
+              <button class="credit-group-select" type="button" [disabled]="!hasAvailablePayments(group) || paymentBusy()" (click)="toggleDueGroupPayments(group)"><span aria-hidden="true">{{ isDueGroupSelected(group) ? '✓' : '+' }}</span>{{ isDueGroupSelected(group) ? 'Desmarcar compras' : 'Selecionar compras deste vencimento' }}</button>
             </div>
           </header>
           <div class="credit-purchase-list">
@@ -71,21 +61,20 @@
                     <span><small>Já pago</small><strong>{{ formatMoney(paidAmount(purchase)) }}</strong></span>
                     <span class="credit-choice-balance"><small>{{ status(purchase) === 'paid' ? 'Saldo' : 'Pagar valor integral' }}</small><strong>{{ formatMoney(balance(purchase)) }}</strong></span>
                   </div>
-                  @if (pendingPaymentAmount(purchase) > 0) {
-                    <div class="credit-choice-note">
-                      <span>O saldo segue reservado. Ao retomar, o link válido é reutilizado; após expirar, um novo é criado com seu cadastro.</span>
-                      @if (pendingCheckout(purchase); as pendingPayment) {
-                        <button class="credit-resume-button" type="button" [disabled]="paymentBusy()" (click)="resumePendingPayment(pendingPayment)">
-                          @if (paymentBusy()) { <span class="credit-payment-spinner" aria-hidden="true"></span> Preparando… }
-                          @else { Retomar pagamento <span aria-hidden="true">→</span> }
-                        </button>
-                      } @else {
-                        <small>Link indisponível para retomada. Atualize a página ou fale com o administrador.</small>
-                      }
-                    </div>
-                  }
                 </div>
                 <button class="credit-details-link" type="button" (click)="openDetails(purchase)" [attr.aria-label]="'Ver detalhes da compra de ' + formatMoney(purchase.total_amount)">Detalhes <span aria-hidden="true">↗</span></button>
+                @if (pendingPaymentAmount(purchase) > 0) {
+                  <div class="credit-choice-note">
+                    @if (pendingCheckout(purchase); as pendingPayment) {
+                      <button class="credit-resume-button" type="button" [disabled]="paymentBusy() || isResumingPayment(pendingPayment.id)" (click)="resumePendingPayment(pendingPayment)">
+                        @if (isResumingPayment(pendingPayment.id)) { <span class="credit-payment-spinner" aria-hidden="true"></span> Preparando… }
+                        @else { Retomar pagamento <span aria-hidden="true">→</span> }
+                      </button>
+                    } @else {
+                      <small>Link indisponível para retomada. Atualize a página ou fale com o administrador.</small>
+                    }
+                  </div>
+                }
               </article>
             }
           </div>
@@ -99,7 +88,7 @@
       <div><small>{{ selectedPurchaseCount }} {{ selectedPurchaseCount === 1 ? 'compra selecionada' : 'compras selecionadas' }}</small><strong>{{ formatMoney(selectedPaymentTotal) }}</strong></div>
       <button type="button" [disabled]="paymentBusy() || !canStartPayment" (click)="startPayment()">
         @if (paymentBusy()) { <span class="credit-payment-spinner" aria-hidden="true"></span> Gerando link… }
-        @else { Ir para pagamento <span aria-hidden="true">→</span> }
+        @else { Pagar débitos selecionados <span aria-hidden="true">→</span> }
       </button>
     </aside>
   }
