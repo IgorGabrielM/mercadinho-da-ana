@@ -249,21 +249,35 @@ export class AuthService {
       throw new Error(updateMetaError.message);
     }
 
-    // Insert only: an upsert can enter an UPDATE path and require a broader RLS policy.
-    // A duplicate means a database trigger already created this user's profile.
-    const { error: insertError } = await this.supabaseService.client
+    // Avoid a write when an auth.users trigger already created this profile.
+    const { data: existingProfile, error: existingProfileError } = await this.supabaseService.client
       .from('profiles')
-      .insert({
-        id: user.id,
-        full_name: cleanName,
-        phone: address.phone || null,
-        role: 'employee',
-        is_active: true
-      });
+      .select('id')
+      .eq('id', user.id)
+      .maybeSingle();
 
-    if (insertError && insertError.code !== '23505') {
+    if (existingProfileError) {
       await this.supabaseService.client.auth.signOut();
-      throw new Error(`Não foi possível salvar seu perfil: ${insertError.message}`);
+      throw new Error(`Não foi possível consultar seu perfil: ${existingProfileError.message}`);
+    }
+
+    if (!existingProfile) {
+      // A duplicate can still happen if a database trigger inserts the row between
+      // the lookup and this insert. Treat that race as an already-created profile.
+      const { error: insertError } = await this.supabaseService.client
+        .from('profiles')
+        .insert({
+          id: user.id,
+          full_name: cleanName,
+          phone: address.phone || null,
+          role: 'employee',
+          is_active: true
+        });
+
+      if (insertError && insertError.code !== '23505') {
+        await this.supabaseService.client.auth.signOut();
+        throw new Error(`Não foi possível salvar seu perfil: ${insertError.message}`);
+      }
     }
 
     const { data: profile, error: profileError } = await this.supabaseService.client
