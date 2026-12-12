@@ -104,7 +104,7 @@
           <div class="field field--wide"><span class="field-label">Foto do produto</span>
             <input #imageInput class="image-input" type="file" accept="image/png,image/jpeg,image/webp" (change)="onImageSelected($event)" />
             @if (draft().image_url) {
-              <button class="image-preview" type="button" aria-label="Selecionar outra foto do produto" title="Selecionar outra foto" (click)="imageInput.click()"><img [src]="draft().image_url" alt="Miniatura da foto do produto" /></button>
+              <button class="image-preview" type="button" aria-label="Trocar imagem do produto" title="Trocar imagem" (click)="imageInput.click()"><img [src]="draft().image_url" alt="Miniatura da foto do produto" /><span>Trocar imagem</span></button>
             } @else {
               <button class="upload-box" type="button" (click)="imageInput.click()"><span>↑</span><span><strong>Escolher imagem</strong><small>PNG, JPG ou WEBP · até 2 MB</small></span></button>
             }
