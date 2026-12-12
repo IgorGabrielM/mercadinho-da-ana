@@ -71,7 +71,6 @@ export interface NavItem {
           </a>
           }
           }
-        }
       </nav>
       @if (!isCollapsed() && (userName() || userEmail())) {
         <div class="sidebar__account" aria-label="Conta atual">
