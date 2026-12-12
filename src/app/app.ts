@@ -38,7 +38,7 @@ export class App {
       if (event instanceof NavigationStart) this.navigating.set(true);
       if (event instanceof NavigationEnd) {
         const route = event.urlAfterRedirects.split('?')[0];
-        this.showSidebar.set(!['/login', '/register', '/esqueci-senha', '/redefinir-senha'].includes(route));
+        this.showSidebar.set(!['/login', '/register', '/esqueci-senha', '/redefinir-senha', '/auth/callback'].includes(route));
       }
       if (event instanceof NavigationEnd || event instanceof NavigationCancel || event instanceof NavigationError) {
         this.navigating.set(false);

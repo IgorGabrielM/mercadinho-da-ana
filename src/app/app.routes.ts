@@ -12,11 +12,16 @@ import { ForgotPassword } from './features/auth/components/forgot-password/forgo
 import { ResetPassword } from './features/auth/components/reset-password/reset-password';
 import { PurchaseHistoryPage } from './features/purchases/pages/history/purchase-history';
 import { AdminStockMovementsPage } from './features/admin/pages/stock-movements/stock-movements';
+import { AuthCallback } from './features/auth/components/auth-callback/auth-callback';
 
 export const routes: Routes = [
     {
         path: 'login',
         component: Login
+    },
+    {
+        path: 'auth/callback',
+        component: AuthCallback
     },
     {
         path: '',

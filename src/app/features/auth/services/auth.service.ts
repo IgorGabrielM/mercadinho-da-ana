@@ -77,12 +77,13 @@ export class AuthService {
       email: string,
       password: string,
       address: RegisterData
-  ): Promise<UserProfile> {
+  ): Promise<UserProfile | null> {
     const { data, error } =
         await this.supabaseService.client.auth.signUp({
           email: email.trim().toLowerCase(),
           password,
           options: {
+            emailRedirectTo: `${window.location.origin}/auth/callback`,
             data: {
               full_name: fullName.trim(),
               phone: address.phone,
@@ -108,6 +109,10 @@ export class AuthService {
     let userId = data.user.id;
 
     if (!data.session) {
+      if (data.user.identities?.length === 0) {
+        throw new Error('Este e-mail já está cadastrado. Entre na sua conta ou use outro e-mail.');
+      }
+
       const { data: signInData, error: signInError } =
           await this.supabaseService.client.auth.signInWithPassword({
             email: email.trim().toLowerCase(),
@@ -115,9 +120,8 @@ export class AuthService {
           });
 
       if (signInError || !signInData.session || !signInData.user) {
-        throw new Error(
-            'A conta foi criada, mas o Supabase exige a confirmação do e-mail antes do primeiro acesso. Confirme o e-mail enviado e depois entre com sua conta.'
-        );
+        // A new account without a session must confirm its e-mail before login.
+        return null;
       }
 
       userId = signInData.user.id;
@@ -245,24 +249,31 @@ export class AuthService {
       throw new Error(updateMetaError.message);
     }
 
-    // Upsert garante que funciona tanto se já existir linha criada por trigger quanto se não existir
-    const { data: profile, error: profileError } =
-        await this.supabaseService.client
-            .from('profiles')
-            .upsert(
-                {
-                  id: user.id,
-                  full_name: cleanName,
-                  phone: address.phone || null,
-                  role: 'employee',
-                  is_active: true
-                },
-                { onConflict: 'id' }
-            )
-            .select('id, full_name, phone, role, is_active')
-            .single();
+    // Insert only: an upsert can enter an UPDATE path and require a broader RLS policy.
+    // A duplicate means a database trigger already created this user's profile.
+    const { error: insertError } = await this.supabaseService.client
+      .from('profiles')
+      .insert({
+        id: user.id,
+        full_name: cleanName,
+        phone: address.phone || null,
+        role: 'employee',
+        is_active: true
+      });
+
+    if (insertError && insertError.code !== '23505') {
+      await this.supabaseService.client.auth.signOut();
+      throw new Error(`Não foi possível salvar seu perfil: ${insertError.message}`);
+    }
+
+    const { data: profile, error: profileError } = await this.supabaseService.client
+      .from('profiles')
+      .select('id, full_name, phone, role, is_active')
+      .eq('id', user.id)
+      .single();
 
     if (profileError || !profile) {
+      await this.supabaseService.client.auth.signOut();
       throw new Error('Não foi possível salvar seu perfil.');
     }
 

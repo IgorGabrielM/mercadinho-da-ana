@@ -40,6 +40,7 @@ export class ProductsPage {
   protected readonly cart = signal<Record<string, number>>({});
   protected readonly paymentChoiceOpen = signal(false);
   protected readonly selectedPaymentChoice = signal<'now' | 'credit' | null>(null);
+  protected readonly paymentRedirecting = signal(false);
   protected readonly creditConfirmation = signal<CreditPurchaseResponse | null>(null);
   protected readonly search = signal('');
   protected readonly categoryFilter = signal('all');
@@ -166,6 +167,7 @@ export class ProductsPage {
   protected async checkout(): Promise<void> {
     if (this.busy() || !this.cartCount) return;
     this.paymentChoiceOpen.set(false);
+    this.paymentRedirecting.set(true);
     this.busy.set(true);
     this.errorMessage.set('');
     try {
@@ -175,6 +177,7 @@ export class ProductsPage {
         : await this.checkoutService.createCheckout(items);
       window.location.href = result.checkout_url;
     } catch (error) {
+      this.paymentRedirecting.set(false);
       this.errorMessage.set(error instanceof Error ? error.message : 'Não foi possível iniciar o pagamento.');
       this.busy.set(false);
     }

@@ -71,6 +71,12 @@ export interface NavItem {
           }
         }
       </nav>
+      @if (!isCollapsed() && (userName() || userEmail())) {
+        <div class="sidebar__account" aria-label="Conta atual">
+          @if (userName()) { <span class="sidebar__account-name">{{ userName() }}</span> }
+          @if (userEmail()) { <span class="sidebar__account-email">{{ userEmail() }}</span> }
+        </div>
+      }
       <button type="button" class="nav-item sidebar__logout" (click)="logout()" aria-label="Sair da conta">
         @if (!isCollapsed()) {
           <span>Sair</span>
@@ -156,7 +162,33 @@ export interface NavItem {
       cursor: pointer;
       font: inherit;
       text-align: left;
+      margin-top: 0;
+    }
+
+    .sidebar__account {
+      display: grid;
+      gap: 0.2rem;
+      min-width: 0;
       margin-top: auto;
+      padding: 0.6rem 0.75rem 0.35rem;
+      color: rgba(249, 250, 251, 0.62);
+    }
+
+    .sidebar__account-name,
+    .sidebar__account-email {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .sidebar__account-name {
+      color: rgba(249, 250, 251, 0.78);
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .sidebar__account-email {
+      font-size: 0.7rem;
     }
 
     .sidebar__mobile-toggle,
@@ -240,11 +272,18 @@ export class SidebarComponent implements OnInit {
     protected readonly isCollapsed = signal(false);
     protected readonly isMobileOpen = signal(false);
     protected readonly isAdmin = signal(false);
+    protected readonly userName = signal('');
+    protected readonly userEmail = signal('');
 
     async ngOnInit(): Promise<void> {
         try {
-            const profile = await this.authService.getCurrentProfile();
+            const [profile, user] = await Promise.all([
+                this.authService.getCurrentProfile(),
+                this.authService.getCurrentUser()
+            ]);
             this.isAdmin.set(profile?.is_active === true && profile.role === 'admin');
+            this.userName.set(profile?.full_name || '');
+            this.userEmail.set(user?.email || '');
         } catch {
             this.isAdmin.set(false);
         }

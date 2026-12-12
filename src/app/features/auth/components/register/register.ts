@@ -68,10 +68,7 @@ export class Register implements OnInit {
         ],
         cep: [
             '',
-            [
-                Validators.required,
-                Validators.pattern(/^\d{5}-?\d{3}$/)
-            ]
+            Validators.pattern(/^\d{5}-?\d{3}$/)
         ],
         endereco: [
             '',
@@ -326,12 +323,17 @@ export class Register implements OnInit {
                     registerData
                 );
             } else {
-                await this.authService.register(
+                const profile = await this.authService.register(
                     fullName.trim(),
                     email,
                     password,
                     registerData
                 );
+
+                if (!profile) {
+                    this.successMessage = `Enviamos um e-mail de confirmação para ${email.trim()}. Confirme seu endereço de e-mail para conseguir acessar sua conta.`;
+                    return;
+                }
             }
 
             await this.router.navigate(['/checkout-teste']);

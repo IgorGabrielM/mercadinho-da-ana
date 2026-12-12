@@ -11,6 +11,16 @@
   @if (errorMessage()) { <div class="notice notice--error" role="alert">{{ errorMessage() }}</div> }
   @if (successMessage()) { <div class="notice notice--success" role="status">{{ successMessage() }}<button type="button" aria-label="Fechar" (click)="successMessage.set('')">×</button></div> }
 
+  @if (paymentRedirecting()) {
+    <div class="payment-redirect-backdrop" role="status" aria-live="polite">
+      <div class="payment-redirect-message">
+        <span class="payment-redirect-spinner" aria-hidden="true"></span>
+        <strong>Redirecionando para o pagamento</strong>
+        <p>Por favor, aguarde.</p>
+      </div>
+    </div>
+  }
+
   <div class="catalog-toolbar">
     <label class="search-box"><span aria-hidden="true">⌕</span><input type="search" placeholder="Buscar produtos..." [ngModel]="search()" (ngModelChange)="search.set($event)" /></label>
     <label class="category-select"><span>Categoria</span><select [ngModel]="categoryFilter()" (ngModelChange)="categoryFilter.set($event)"><option value="all">Todas</option>@for (category of categories(); track category.id) { <option [value]="category.id">{{ category.name }}</option> }</select></label>
