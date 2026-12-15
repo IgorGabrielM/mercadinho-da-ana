@@ -1,127 +1,288 @@
 <section class="products-page">
-  <header class="page-header">
-    <div><p class="eyebrow">{{ isAdmin() ? 'PAINEL ADMINISTRATIVO' : 'MERCADINHO DA ANA' }}</p><h1>{{ isAdmin() ? 'Produtos' : 'Nosso catálogo' }}</h1><p class="subtitle">{{ isAdmin() ? 'Cadastre produtos, organize categorias e mantenha o catálogo atualizado.' : 'Encontre seus produtos favoritos e adicione ao carrinho.' }}</p></div>
-    @if (isAdmin()) {
-      <div class="header-actions"><button class="secondary-button" type="button" (click)="categoryManagerOpen.set(true)">Categorias</button><button class="primary-button" type="button" (click)="openCreate()"><span>＋</span> Novo produto</button></div>
+    <header class="page-header">
+        <div><p class="eyebrow">{{ isAdmin() ? 'PAINEL ADMINISTRATIVO' : 'MERCADINHO DA ANA' }}</p>
+            <h1>{{ isAdmin() ? 'Produtos' : 'Nosso catálogo' }}</h1>
+            <p class="subtitle">{{ isAdmin() ? 'Cadastre produtos, organize categorias e mantenha o catálogo atualizado.' : 'Encontre seus produtos favoritos e adicione ao carrinho.' }}</p>
+        </div>
+        @if (isAdmin()) {
+            <div class="header-actions">
+                <button class="secondary-button" type="button" (click)="categoryManagerOpen.set(true)">Categorias
+                </button>
+                <button class="primary-button" type="button" (click)="openCreate()"><span>＋</span> Novo produto</button>
+            </div>
+        }
+    </header>
+
+    @if (errorMessage()) {
+        <div class="notice notice--error" role="alert">{{ errorMessage() }}</div>
     }
-  </header>
-
-  @if (errorMessage()) { <div class="notice notice--error" role="alert">{{ errorMessage() }}</div> }
-  @if (successMessage()) { <div class="notice notice--success" role="status">{{ successMessage() }}<button type="button" aria-label="Fechar" (click)="successMessage.set('')">×</button></div> }
-
-  @if (paymentRedirecting()) {
-    <div class="payment-redirect-backdrop" role="status" aria-live="polite">
-      <div class="payment-redirect-message">
-        <svg class="payment-redirect-spinner" viewBox="0 0 32 32" role="presentation" aria-hidden="true">
-          <g>
-            <circle cx="16" cy="16" r="13" fill="none" stroke="#dbeafe" stroke-width="3" />
-            <path d="M16 3a13 13 0 0 1 13 13" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round" />
-            <animateTransform attributeName="transform" type="rotate" from="0 16 16" to="360 16 16" dur="0.8s" repeatCount="indefinite" />
-          </g>
-        </svg>
-        <strong>Redirecionando para o pagamento</strong>
-        <p>Por favor, aguarde.</p>
-      </div>
-    </div>
-  }
-
-  <div class="catalog-toolbar">
-    <label class="search-box"><span aria-hidden="true">⌕</span><input type="search" placeholder="Buscar produtos..." [ngModel]="search()" (ngModelChange)="search.set($event)" /></label>
-    <label class="category-select"><span>Categoria</span><select [value]="categoryFilter()" (change)="setCategoryFilter($any($event.target).value)"><option value="all">Todas</option>@for (category of categories(); track category.id) { <option [value]="category.id">{{ category.name }}</option> }</select></label>
-  </div>
-
-  @if (loading()) { <div class="loading-state">Carregando produtos…</div> }
-  @else if (!visibleProducts.length) { <div class="empty-state"><span>⌕</span><strong>Nenhum produto encontrado</strong><small>Tente mudar a busca ou o filtro de categoria.</small></div> }
-  @else {
-    <div class="product-grid">
-      @for (product of visibleProducts; track product.id) {
-        <app-product-card [product]="product" [category]="categoryName(product.category_id)" [isAdmin]="isAdmin()" [quantity]="cart()[product.id] ?? 0" [busy]="busy()"
-          (edit)="openEdit($event)" (add)="addToCart($event)" (quantityChange)="changeQuantity($event.product, $event.change)" (activeChange)="toggleProductActive($event)" />
-      }
-    </div>
-  }
-
-  @if (!isAdmin() && cartCount > 0) {
-    <aside class="cart-summary" [class.cart-summary--expanded]="cartExpanded()">
-      @if (cartExpanded()) {
-        <div class="cart-items" aria-label="Produtos no carrinho">
-          @for (item of cartProducts; track item.product.id) {
-            <div class="cart-item"><span>{{ item.product.name }} <small>× {{ item.quantity }}</small></span><strong>{{ formatMoney(item.product.price * item.quantity) }}</strong></div>
-          }
+    @if (successMessage()) {
+        <div class="notice notice--success" role="status">{{ successMessage() }}
+            <button type="button" aria-label="Fechar" (click)="successMessage.set('')">×</button>
         </div>
-      }
-      <div class="cart-summary__footer">
-        <div class="cart-copy"><strong>Seu carrinho</strong><small>{{ cartCount }} {{ cartCount === 1 ? 'item' : 'itens' }} · {{ formatMoney(cartTotal) }}</small></div>
-        <div class="cart-actions">
-          <button class="cart-toggle" type="button" [attr.aria-expanded]="cartExpanded()" aria-label="{{ cartExpanded() ? 'Recolher carrinho' : 'Ver produtos no carrinho' }}" (click)="toggleCartExpanded()">
-            <span class="cart-toggle__icon" [class.cart-toggle__icon--expanded]="cartExpanded()" aria-hidden="true"></span>
-          </button>
-          <button class="checkout-button" type="button" [disabled]="busy()" (click)="openPaymentChoice()">Continuar <span>→</span></button>
+    }
+
+    @if (paymentRedirecting()) {
+        <div class="payment-redirect-backdrop" role="status" aria-live="polite">
+            <div class="payment-redirect-message">
+                <svg class="payment-redirect-spinner" viewBox="0 0 32 32" role="presentation" aria-hidden="true">
+                    <g>
+                        <circle cx="16" cy="16" r="13" fill="none" stroke="#dbeafe" stroke-width="3"/>
+                        <path d="M16 3a13 13 0 0 1 13 13" fill="none" stroke="#2563eb" stroke-width="3"
+                              stroke-linecap="round"/>
+                        <animateTransform attributeName="transform" type="rotate" from="0 16 16" to="360 16 16"
+                                          dur="0.8s" repeatCount="indefinite"/>
+                    </g>
+                </svg>
+                <strong>Redirecionando para o pagamento</strong>
+                <p>Por favor, aguarde.</p>
+            </div>
         </div>
-      </div>
-    </aside>
-  }
+    }
 
-  @if (paymentChoiceOpen()) {
-    <div class="modal-backdrop" (click)="paymentChoiceOpen.set(false)">
-      <section class="modal payment-choice-modal" role="dialog" aria-modal="true" aria-labelledby="payment-choice-title" (click)="$event.stopPropagation()">
-        <header class="modal-heading"><div><p class="eyebrow">FINALIZAR PEDIDO</p><h2 id="payment-choice-title">Como deseja pagar?</h2></div><button class="close-button" type="button" aria-label="Fechar" (click)="paymentChoiceOpen.set(false)">×</button></header>
-        <div class="payment-choice-options">
-          <button class="payment-choice-option" [class.payment-choice-option--selected]="selectedPaymentChoice() === 'now'" type="button" (click)="selectedPaymentChoice.set('now')"><span class="payment-choice-icon">✓</span><span><strong>Pagar agora</strong><small>Continuar para o pagamento online</small></span></button>
-          <button class="payment-choice-option" [class.payment-choice-option--selected]="selectedPaymentChoice() === 'credit'" type="button" (click)="selectedPaymentChoice.set('credit')"><span class="payment-choice-icon">◷</span><span><strong>Pagar fiado</strong><small>O vencimento será calculado ao confirmar</small></span></button>
-        </div>
-        @if (errorMessage()) { <div class="notice notice--error payment-choice-error" role="alert">{{ errorMessage() }}</div> }
-        <footer class="modal-footer"><button class="secondary-button" type="button" (click)="paymentChoiceOpen.set(false)">Voltar</button><button class="primary-button" type="button" [disabled]="busy() || !selectedPaymentChoice()" (click)="confirmPaymentChoice()">{{ busy() ? 'Preparando…' : 'Confirmar' }}</button></footer>
-      </section>
+    <div class="catalog-toolbar">
+        <label class="search-box"><span aria-hidden="true">⌕</span><input type="search" placeholder="Buscar produtos..."
+                                                                          [ngModel]="search()"
+                                                                          (ngModelChange)="search.set($event)"/></label>
+        <label class="category-select"><span>Categoria</span><select [value]="categoryFilter()"
+                                                                     (change)="setCategoryFilter($any($event.target).value)">
+            <option value="all">Todas</option>@for (category of categories(); track category.id) {
+            <option [value]="category.id">{{ category.name }}</option>
+        }</select></label>
     </div>
-  }
 
-  @if (creditConfirmation(); as purchase) {
-    <div class="modal-backdrop" (click)="creditConfirmation.set(null)">
-      <section class="modal credit-confirmation-modal" role="dialog" aria-modal="true" aria-labelledby="credit-confirmation-title" (click)="$event.stopPropagation()">
-        <header class="modal-heading"><div><p class="eyebrow">COMPRA REGISTRADA</p><h2 id="credit-confirmation-title">Compra no fiado confirmada</h2></div><button class="close-button" type="button" aria-label="Fechar" (click)="creditConfirmation.set(null)">×</button></header>
-        <p class="credit-confirmation-intro">Sua compra foi registrada na sua conta.</p>
-        <dl class="credit-confirmation-details">
-          <div><dt>Valor total</dt><dd>{{ formatMoney(purchase.total_amount / 100) }}</dd></div>
-          <div><dt>Data da compra</dt><dd>{{ formatPurchaseDate(purchase.purchase_date) }}</dd></div>
-          <div><dt>Data de vencimento</dt><dd>{{ formatPurchaseDate(purchase.due_date) }}</dd></div>
-        </dl>
-        <footer class="modal-footer"><button class="primary-button" type="button" (click)="creditConfirmation.set(null)">Concluir</button></footer>
-      </section>
-    </div>
-  }
-
-  @if (editorOpen()) {
-    <div class="modal-backdrop" (click)="editorOpen.set(false)">
-      <section class="modal product-modal" role="dialog" aria-modal="true" aria-labelledby="product-modal-title" (click)="$event.stopPropagation()">
-        <header class="modal-heading"><div><p class="eyebrow">CATÁLOGO</p><h2 id="product-modal-title">{{ draft().id ? 'Editar produto' : 'Novo produto' }}</h2></div><button class="close-button" type="button" aria-label="Fechar" (click)="editorOpen.set(false)">×</button></header>
-        <div class="form-grid">
-          <label class="field field--wide">Nome do produto<input [ngModel]="draft().name" (ngModelChange)="updateDraft('name', $event)" placeholder="Ex.: Café moído" /></label>
-          <label class="field">Categoria<select [ngModel]="draft().category_id" (ngModelChange)="updateDraft('category_id', $event)"><option value="">Sem categoria</option>@for (category of categories(); track category.id) { @if (category.is_active) { <option [value]="category.id">{{ category.name }}</option> } }</select></label>
-          <label class="field">Preço (R$)<input type="number" min="0" step="0.01" [ngModel]="draft().price" (ngModelChange)="updateDraft('price', $event === '' ? null : +$event)" placeholder="0,00" /></label>
-          <label class="field">Estoque<input type="number" min="0" step="1" [ngModel]="draft().stock_quantity" (ngModelChange)="updateDraft('stock_quantity', $event === '' ? null : +$event)" /></label>
-          <label class="field field--wide">Descrição<textarea rows="3" [ngModel]="draft().description" (ngModelChange)="updateDraft('description', $event)" placeholder="Conte um pouco sobre o produto"></textarea></label>
-          <div class="field field--wide"><span class="field-label">Foto do produto</span>
-            <input #imageInput class="image-input" type="file" accept="image/png,image/jpeg,image/webp" (change)="onImageSelected($event)" />
-            @if (draft().image_url) {
-              <button class="image-preview" type="button" aria-label="Trocar imagem do produto" title="Trocar imagem" (click)="imageInput.click()"><img [src]="draft().image_url" alt="Miniatura da foto do produto" /><span>Trocar imagem</span></button>
-            } @else {
-              <button class="upload-box" type="button" (click)="imageInput.click()"><span>↑</span><span><strong>Escolher imagem</strong><small>PNG, JPG ou WEBP · até 2 MB</small></span></button>
+    @if (loading()) {
+        <div class="loading-state">Carregando produtos…</div>
+    } @else if (!visibleProducts.length) {
+        <div class="empty-state"><span>⌕</span><strong>Nenhum produto encontrado</strong><small>Tente mudar a busca ou o
+            filtro de categoria.</small></div>
+    } @else {
+        <div class="product-grid">
+            @for (product of visibleProducts; track product.id) {
+                <app-product-card [product]="product" [category]="categoryName(product.category_id)"
+                                  [isAdmin]="isAdmin()" [quantity]="cart()[product.id] ?? 0" [busy]="busy()"
+                                  (edit)="openEdit($event)" (add)="addToCart($event)"
+                                  (quantityChange)="changeQuantity($event.product, $event.change)"
+                                  (activeChange)="toggleProductActive($event)"/>
             }
-          </div>
         </div>
-        <footer class="modal-footer"><button class="secondary-button" type="button" (click)="editorOpen.set(false)">Cancelar</button><button class="primary-button" type="button" [disabled]="busy()" (click)="saveProduct()">{{ busy() ? 'Salvando…' : 'Salvar produto' }}</button></footer>
-      </section>
-    </div>
-  }
+    }
 
-  @if (categoryManagerOpen()) {
-    <div class="modal-backdrop" (click)="categoryManagerOpen.set(false)">
-      <section class="modal category-modal" role="dialog" aria-modal="true" aria-labelledby="category-modal-title" (click)="$event.stopPropagation()">
-        <header class="modal-heading"><div><p class="eyebrow">ORGANIZAÇÃO</p><h2 id="category-modal-title">Categorias</h2></div><button class="close-button" type="button" aria-label="Fechar" (click)="categoryManagerOpen.set(false)">×</button></header>
-        <div class="new-category"><input aria-label="Nome da nova categoria" placeholder="Nome da categoria" [ngModel]="newCategoryName()" (ngModelChange)="newCategoryName.set($event)" (keydown.enter)="createCategory()" /><button class="primary-button" type="button" [disabled]="busy() || !newCategoryName().trim()" (click)="createCategory()">Adicionar</button></div>
-        <div class="category-list">@for (category of categories(); track category.id) { <div class="category-row">@if (editingCategoryId() === category.id) { <input class="category-edit-input" [ngModel]="editingCategoryName()" (ngModelChange)="editingCategoryName.set($event)" (keydown.enter)="saveCategoryName(category)" /> } @else { <span>{{ category.name }}</span> }<span class="category-status" [class.category-status--off]="!category.is_active">{{ category.is_active ? 'Ativa' : 'Inativa' }}</span>@if (editingCategoryId() === category.id) { <div class="category-edit-actions"><button type="button" [disabled]="busy()" (click)="saveCategoryName(category)">Salvar</button><button type="button" (click)="editingCategoryId.set(null)">Cancelar</button></div> } @else { <div class="category-edit-actions"><button type="button" [disabled]="busy()" (click)="startCategoryEdit(category)">Editar</button><button type="button" [disabled]="busy()" (click)="toggleCategory(category)">{{ category.is_active ? 'Desativar' : 'Reativar' }}</button></div> }</div> } @empty { <p class="empty-category">Nenhuma categoria cadastrada.</p> }</div>
-      </section>
-    </div>
-  }
+    @if (!isAdmin() && cartCount > 0) {
+        <aside class="cart-summary" [class.cart-summary--expanded]="cartExpanded()">
+            @if (cartExpanded()) {
+                <div class="cart-items" aria-label="Produtos no carrinho">
+                    @for (item of cartProducts; track item.product.id) {
+                        <div class="cart-item"><span>{{ item.product.name }} <small>× {{ item.quantity }}</small></span><strong>{{ formatMoney(item.product.price * item.quantity) }}</strong>
+                        </div>
+                    }
+                </div>
+            }
+            <div class="cart-summary__footer">
+                <div class="cart-copy"><strong>Seu
+                    carrinho</strong><small>{{ cartCount }} {{ cartCount === 1 ? 'item' : 'itens' }}
+                    · {{ formatMoney(cartTotal) }}</small></div>
+                <div class="cart-actions">
+                    <button class="cart-toggle" type="button" [attr.aria-expanded]="cartExpanded()"
+                            aria-label="{{ cartExpanded() ? 'Recolher carrinho' : 'Ver produtos no carrinho' }}"
+                            (click)="toggleCartExpanded()">
+                        <span class="cart-toggle__icon" [class.cart-toggle__icon--expanded]="cartExpanded()"
+                              aria-hidden="true"></span>
+                    </button>
+                    <button class="checkout-button" type="button" [disabled]="busy()" (click)="openPaymentChoice()">
+                        Continuar <span>→</span></button>
+                </div>
+            </div>
+        </aside>
+    }
+
+    @if (paymentChoiceOpen()) {
+        <div class="modal-backdrop" (click)="paymentChoiceOpen.set(false)">
+            <section class="modal payment-choice-modal" role="dialog" aria-modal="true"
+                     aria-labelledby="payment-choice-title" (click)="$event.stopPropagation()">
+                <header class="modal-heading">
+                    <div><p class="eyebrow">FINALIZAR PEDIDO</p>
+                        <h2 id="payment-choice-title">Como deseja pagar?</h2></div>
+                    <button class="close-button" type="button" aria-label="Fechar"
+                            (click)="paymentChoiceOpen.set(false)">×
+                    </button>
+                </header>
+                <div class="payment-choice-options">
+                    <button class="payment-choice-option"
+                            [class.payment-choice-option--selected]="selectedPaymentChoice() === 'now'" type="button"
+                            [disabled]="busy()" (click)="selectedPaymentChoice.set('now')"><span
+                            class="payment-choice-icon">✓</span><span><strong>Pagar com Pix (InfinitePay)</strong><small>Escaneie o QR Code ou copie a chave Pix</small></span>
+                    </button>
+                    @if (!isGuest()) {
+                        <button class="payment-choice-option"
+                                [class.payment-choice-option--selected]="selectedPaymentChoice() === 'credit'" type="button"
+                                (click)="selectedPaymentChoice.set('credit')"><span
+                                class="payment-choice-icon">◷</span><span><strong>Pagar fiado</strong><small>O vencimento será calculado ao confirmar</small></span>
+                        </button>
+                    }
+                </div>
+                @if (selectedPaymentChoice() === 'now') {
+                    <div class="pix-payment-details">
+                        <img class="pix-payment-qr" src="/assets/pix-qrcode.png" alt="QR Code Pix da InfinitePay"/>
+                        <p>Use este QR Code ou escaneie o que está colado na geladeira. Você também pode pagar usando
+                            esta chave Pix:</p>
+                        <button class="pix-key-button" type="button" (click)="copyPixKey()"
+                                aria-label="Copiar chave Pix anapaula.samorim@outlook.com">
+                            <span><small>Chave Pix · toque para copiar</small><strong>anapaula.samorim@outlook.com</strong></span><span
+                                aria-hidden="true">⧉</span>
+                        </button>
+                    </div>
+                }
+                @if (errorMessage()) {
+                    <div class="notice notice--error payment-choice-error" role="alert">{{ errorMessage() }}</div>
+                }
+                <footer class="modal-footer">
+                    <button class="secondary-button" type="button" (click)="paymentChoiceOpen.set(false)">Voltar
+                    </button>
+                    @if (selectedPaymentChoice()) {
+                        <button class="primary-button" type="button" [disabled]="busy()"
+                                (click)="confirmPaymentChoice()">{{ busy() ? 'Preparando…' : 'Confirmar' }}
+                        </button>
+                    }
+                </footer>
+            </section>
+        </div>
+    }
+
+    @if (creditConfirmation(); as purchase) {
+        <div class="modal-backdrop" (click)="creditConfirmation.set(null)">
+            <section class="modal credit-confirmation-modal" role="dialog" aria-modal="true"
+                     aria-labelledby="credit-confirmation-title" (click)="$event.stopPropagation()">
+                <header class="modal-heading">
+                    <div><p class="eyebrow">COMPRA REGISTRADA</p>
+                        <h2 id="credit-confirmation-title">Compra no fiado confirmada</h2></div>
+                    <button class="close-button" type="button" aria-label="Fechar"
+                            (click)="creditConfirmation.set(null)">×
+                    </button>
+                </header>
+                <p class="credit-confirmation-intro">Sua compra foi registrada na sua conta.</p>
+                <dl class="credit-confirmation-details">
+                    <div>
+                        <dt>Valor total</dt>
+                        <dd>{{ formatMoney(purchase.total_amount / 100) }}</dd>
+                    </div>
+                    <div>
+                        <dt>Data da compra</dt>
+                        <dd>{{ formatPurchaseDate(purchase.purchase_date) }}</dd>
+                    </div>
+                    <div>
+                        <dt>Data de vencimento</dt>
+                        <dd>{{ formatPurchaseDate(purchase.due_date) }}</dd>
+                    </div>
+                </dl>
+                <footer class="modal-footer">
+                    <button class="primary-button" type="button" (click)="creditConfirmation.set(null)">Concluir
+                    </button>
+                </footer>
+            </section>
+        </div>
+    }
+
+    @if (editorOpen()) {
+        <div class="modal-backdrop" (click)="editorOpen.set(false)">
+            <section class="modal product-modal" role="dialog" aria-modal="true" aria-labelledby="product-modal-title"
+                     (click)="$event.stopPropagation()">
+                <header class="modal-heading">
+                    <div><p class="eyebrow">CATÁLOGO</p>
+                        <h2 id="product-modal-title">{{ draft().id ? 'Editar produto' : 'Novo produto' }}</h2></div>
+                    <button class="close-button" type="button" aria-label="Fechar" (click)="editorOpen.set(false)">×
+                    </button>
+                </header>
+                <div class="form-grid">
+                    <label class="field field--wide">Nome do produto<input [ngModel]="draft().name"
+                                                                           (ngModelChange)="updateDraft('name', $event)"
+                                                                           placeholder="Ex.: Café moído"/></label>
+                    <label class="field">Categoria<select [ngModel]="draft().category_id"
+                                                          (ngModelChange)="updateDraft('category_id', $event)">
+                        <option value="">Sem categoria</option>@for (category of categories(); track category.id) {
+                        @if (category.is_active) {
+                            <option [value]="category.id">{{ category.name }}</option>
+                        }
+                    }</select></label>
+                    <label class="field">Preço (R$)<input type="number" min="0" step="0.01" [ngModel]="draft().price"
+                                                          (ngModelChange)="updateDraft('price', $event === '' ? null : +$event)"
+                                                          placeholder="0,00"/></label>
+                    <label class="field">Estoque<input type="number" min="0" step="1" [ngModel]="draft().stock_quantity"
+                                                       (ngModelChange)="updateDraft('stock_quantity', $event === '' ? null : +$event)"/></label>
+                    <label class="field field--wide">Descrição<textarea rows="3" [ngModel]="draft().description"
+                                                                        (ngModelChange)="updateDraft('description', $event)"
+                                                                        placeholder="Conte um pouco sobre o produto"></textarea></label>
+                    <div class="field field--wide"><span class="field-label">Foto do produto</span>
+                        <input #imageInput class="image-input" type="file" accept="image/png,image/jpeg,image/webp"
+                               (change)="onImageSelected($event)"/>
+                        @if (draft().image_url) {
+                            <button class="image-preview" type="button" aria-label="Trocar imagem do produto"
+                                    title="Trocar imagem" (click)="imageInput.click()"><img [src]="draft().image_url"
+                                                                                            alt="Miniatura da foto do produto"/><span>Trocar imagem</span>
+                            </button>
+                        } @else {
+                            <button class="upload-box" type="button" (click)="imageInput.click()">
+                                <span>↑</span><span><strong>Escolher imagem</strong><small>PNG, JPG ou WEBP · até 2 MB</small></span>
+                            </button>
+                        }
+                    </div>
+                </div>
+                <footer class="modal-footer">
+                    <button class="secondary-button" type="button" (click)="editorOpen.set(false)">Cancelar</button>
+                    <button class="primary-button" type="button" [disabled]="busy()"
+                            (click)="saveProduct()">{{ busy() ? 'Salvando…' : 'Salvar produto' }}
+                    </button>
+                </footer>
+            </section>
+        </div>
+    }
+
+    @if (categoryManagerOpen()) {
+        <div class="modal-backdrop" (click)="categoryManagerOpen.set(false)">
+            <section class="modal category-modal" role="dialog" aria-modal="true" aria-labelledby="category-modal-title"
+                     (click)="$event.stopPropagation()">
+                <header class="modal-heading">
+                    <div><p class="eyebrow">ORGANIZAÇÃO</p>
+                        <h2 id="category-modal-title">Categorias</h2></div>
+                    <button class="close-button" type="button" aria-label="Fechar"
+                            (click)="categoryManagerOpen.set(false)">×
+                    </button>
+                </header>
+                <div class="new-category"><input aria-label="Nome da nova categoria" placeholder="Nome da categoria"
+                                                 [ngModel]="newCategoryName()"
+                                                 (ngModelChange)="newCategoryName.set($event)"
+                                                 (keydown.enter)="createCategory()"/>
+                    <button class="primary-button" type="button" [disabled]="busy() || !newCategoryName().trim()"
+                            (click)="createCategory()">Adicionar
+                    </button>
+                </div>
+                <div class="category-list">@for (category of categories(); track category.id) {
+                    <div class="category-row">@if (editingCategoryId() === category.id) {
+                        <input class="category-edit-input" [ngModel]="editingCategoryName()"
+                               (ngModelChange)="editingCategoryName.set($event)"
+                               (keydown.enter)="saveCategoryName(category)"/>
+                    } @else {
+                        <span>{{ category.name }}</span>
+                    }<span class="category-status"
+                           [class.category-status--off]="!category.is_active">{{ category.is_active ? 'Ativa' : 'Inativa' }}</span>@if (editingCategoryId() === category.id) {
+                        <div class="category-edit-actions">
+                            <button type="button" [disabled]="busy()" (click)="saveCategoryName(category)">Salvar
+                            </button>
+                            <button type="button" (click)="editingCategoryId.set(null)">Cancelar</button>
+                        </div>
+                    } @else {
+                        <div class="category-edit-actions">
+                            <button type="button" [disabled]="busy()" (click)="startCategoryEdit(category)">Editar
+                            </button>
+                            <button type="button" [disabled]="busy()"
+                                    (click)="toggleCategory(category)">{{ category.is_active ? 'Desativar' : 'Reativar' }}
+                            </button>
+                        </div>
+                    }</div>
+                } @empty {
+                    <p class="empty-category">Nenhuma categoria cadastrada.</p>
+                }</div>
+            </section>
+        </div>
+    }
 </section>

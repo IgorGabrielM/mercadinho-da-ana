@@ -108,6 +108,15 @@ h1 { margin: 0; color: #1d4ed8; font-size: clamp(1.6rem, 3vw, 2.1rem); letter-sp
 .payment-choice-option > span:last-child { display: grid; gap: .22rem; }
 .payment-choice-option strong { color: #353548; font-size: .82rem; }
 .payment-choice-option small { color: #898994; font-size: .7rem; }
+.pix-payment-details { display: grid; justify-items: center; gap: .65rem; margin-top: .9rem; border-radius: 10px; background: #f7f8fb; padding: .85rem; text-align: center; }
+.pix-payment-qr { display: block; width: min(100%, 220px); aspect-ratio: 1; border-radius: 8px; background: #fff; object-fit: contain; }
+.pix-payment-details p { max-width: 36ch; margin: 0; color: #686878; font-size: .73rem; line-height: 1.5; }
+.pix-key-button { display: flex; align-items: center; justify-content: space-between; gap: .8rem; width: 100%; border: 1px solid #dfe1e9; border-radius: 8px; background: #fff; padding: .7rem .8rem; color: #353548; text-align: left; cursor: pointer; }
+.pix-key-button:hover { border-color: #706ea4; background: #fbfbfd; }
+.pix-key-button > span:first-child { display: grid; gap: .2rem; }
+.pix-key-button small { color: #898994; font-size: .65rem; }
+.pix-key-button strong { font-size: .85rem; letter-spacing: .04em; }
+.pix-key-button > span:last-child { color: #353473; font-size: 1.1rem; }
 .payment-choice-error { margin-top: .8rem; margin-bottom: 0; }
 .payment-redirect-backdrop { position: fixed; z-index: 12000; inset: 0; display: grid; place-items: center; padding: 1rem; background: #181725a8; backdrop-filter: blur(3px); }
 .payment-redirect-message { display: grid; justify-items: center; gap: .65rem; width: min(100%, 340px); border: 1px solid #e1e2e9; border-radius: 14px; background: #fff; padding: 1.5rem; box-shadow: 0 20px 60px #0003; text-align: center; }

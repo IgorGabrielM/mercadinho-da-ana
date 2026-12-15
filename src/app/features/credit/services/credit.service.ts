@@ -65,54 +65,28 @@ export class CreditService {
     const client = this.supabaseService.client;
     await this.requireAuthenticatedUser();
 
-    const [purchasesResult, paymentsWithCheckoutResult] = await Promise.all([
-      client.from('credit_purchases')
-        .select('id, order_id, purchase_date, due_date, total_amount')
-        .order('due_date', { ascending: true })
-        .order('purchase_date', { ascending: false }),
-      client.from('credit_payments')
-        .select('id, amount, status, payment_date, payment_method, notes, checkout_url')
-        .order('payment_date', { ascending: false })
-    ]);
+    const { data, error } = await client.rpc('get_my_credit_history');
+    if (error) throw new Error(`Histórico do fiado: ${error.message}`);
+    if (!data || typeof data !== 'object') throw new Error('O Supabase não retornou o histórico do fiado.');
 
-    if (purchasesResult.error) throw new Error(`Compras no fiado: ${purchasesResult.error.message}`);
-
-    let paymentsData: CreditPaymentRow[] | null = paymentsWithCheckoutResult.data;
-    let paymentsError = paymentsWithCheckoutResult.error;
-    if (paymentsError && this.isMissingCheckoutUrlColumn(paymentsError)) {
-      const fallbackPaymentsResult = await client.from('credit_payments')
-        .select('id, amount, status, payment_date, payment_method, notes')
-        .order('payment_date', { ascending: false });
-      paymentsData = fallbackPaymentsResult.data;
-      paymentsError = fallbackPaymentsResult.error;
-    }
-    if (paymentsError) throw new Error(`Pagamentos: ${paymentsError.message}`);
-
-    const purchases = (purchasesResult.data ?? []).map((purchase) => ({
+    const ledger = data as { creditPurchases?: CreditPurchase[]; creditPayments?: CreditPaymentRow[]; allocations?: CreditPaymentAllocation[] };
+    const purchases = (ledger.creditPurchases ?? []).map((purchase) => ({
       ...purchase,
       total_amount: Number(purchase.total_amount)
     })) as CreditPurchase[];
-    const purchaseIds = purchases.map((purchase) => purchase.id);
-    let allocations: CreditPaymentAllocation[] = [];
-
-    if (purchaseIds.length) {
-      const { data, error } = await client.from('credit_payment_allocations')
-        .select('id, payment_id, credit_purchase_id, amount')
-        .in('credit_purchase_id', purchaseIds);
-      if (error) throw new Error(`Alocações de pagamento: ${error.message}`);
-      allocations = (data ?? []).map((allocation) => ({
+    const payments = (ledger.creditPayments ?? []).map((payment) => ({
+      ...payment,
+      amount: Number(payment.amount),
+      checkout_url: typeof payment.checkout_url === 'string' ? payment.checkout_url : null
+    })) as CreditPayment[];
+    const allocations = (ledger.allocations ?? []).map((allocation) => ({
         ...allocation,
         amount: Number(allocation.amount)
       })) as CreditPaymentAllocation[];
-    }
 
     return {
       purchases,
-      payments: (paymentsData ?? []).map((payment) => ({
-        ...payment,
-        amount: Number(payment.amount),
-        checkout_url: typeof payment.checkout_url === 'string' ? payment.checkout_url : null
-      })) as CreditPayment[],
+      payments,
       allocations
     };
   }
@@ -145,6 +119,15 @@ export class CreditService {
     }
 
     return this.invokeCreditCheckout({ allocations });
+  }
+
+  async markPaymentPaid(paymentId: string): Promise<void> {
+    const { data, error } = await this.supabaseService.client.rpc('mark_manual_credit_payment_paid', {
+      p_payment_id: paymentId
+    });
+
+    if (error) throw new Error(`Não foi possível registrar o pagamento: ${error.message}`);
+    if (data !== true) throw new Error('O Supabase não confirmou a atualização do pagamento do fiado.');
   }
 
   async resumePendingPayment(paymentId: string): Promise<CreditPaymentCheckoutResponse> {
@@ -195,14 +178,6 @@ export class CreditService {
     if (error || !data.user) {
       throw new Error('Sua sessão não está autenticada. Entre novamente para consultar seu fiado.');
     }
-  }
-
-  private isMissingCheckoutUrlColumn(error: { code?: string; message: string }): boolean {
-    const message = error.message.toLocaleLowerCase('pt-BR');
-    return message.includes('checkout_url') && (
-      error.code === '42703' || error.code === 'PGRST204' ||
-      message.includes('does not exist') || message.includes('could not find')
-    );
   }
 
   private paymentErrorMessage(message: string): string {

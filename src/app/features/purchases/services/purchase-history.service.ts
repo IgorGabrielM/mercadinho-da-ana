@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { CreditService } from '../../credit/services/credit.service';
 import { SupabaseService } from '../../../core/services/supabase.service';
 
 export interface HistoryOrderItem {
@@ -19,6 +20,7 @@ export interface HistoryPayment {
   status: string | null;
   transaction_nsu: string | null;
   created_at: string;
+  notes?: string | null;
 }
 
 export interface HistoryCreditPayment {
@@ -51,49 +53,56 @@ export interface PurchaseHistoryData {
 
 @Injectable({ providedIn: 'root' })
 export class PurchaseHistoryService {
-  constructor(private readonly supabase: SupabaseService) {}
+  constructor(
+    private readonly supabase: SupabaseService,
+    private readonly creditService: CreditService
+  ) {}
 
   async load(): Promise<PurchaseHistoryData> {
     const client = this.supabase.client;
     const { data: { user }, error: authError } = await client.auth.getUser();
     if (authError || !user) throw new Error('Sua sessão expirou. Entre novamente para consultar suas compras.');
 
-    const [ordersResult, creditResult, creditPaymentsResult] = await Promise.all([
+    const [ordersResult, ledger] = await Promise.all([
       client.from('orders').select('id, order_nsu, total_amount, status, created_at')
         .eq('employee_id', user.id).order('created_at', { ascending: false }),
-      client.from('credit_purchases').select('id, order_id, purchase_date, due_date, total_amount')
-        .eq('employee_id', user.id).order('purchase_date', { ascending: false }),
-      client.from('credit_payments').select('id, employee_id, amount, payment_date, payment_method, status, order_nsu, transaction_nsu, created_at')
-        .eq('employee_id', user.id).order('payment_date', { ascending: false })
+      this.creditService.loadMyCreditLedger()
     ]);
     if (ordersResult.error) throw new Error(`Pedidos: ${ordersResult.error.message}`);
-    if (creditResult.error) throw new Error(`Compras no fiado: ${creditResult.error.message}`);
-    if (creditPaymentsResult.error) throw new Error(`Pagamentos do fiado: ${creditPaymentsResult.error.message}`);
 
     const orders = (ordersResult.data ?? []).map((row) => ({ ...row, total_amount: Number(row.total_amount) }));
-    const creditPurchases = (creditResult.data ?? []).map((row) => ({ ...row, total_amount: Number(row.total_amount) }));
+    const creditPurchases = ledger.purchases.map((row) => ({ ...row, total_amount: Number(row.total_amount) }));
     const orderIds = [...new Set([...orders.map((row) => row.id), ...creditPurchases.map((row) => row.order_id)])];
-    const creditPurchaseIds = creditPurchases.map((row) => row.id);
-
-    const [itemsResult, paymentsResult, allocationsResult] = await Promise.all([
-      orderIds.length ? client.from('order_items').select('id, order_id, product_name, unit_price, quantity, subtotal')
+    const paymentsAndItems = await Promise.all([
+      orderIds.length ? client.from('payments')
+        .select('id, order_id, provider, amount, paid_amount, status, transaction_nsu, created_at')
         .in('order_id', orderIds) : Promise.resolve({ data: [], error: null }),
-      orderIds.length ? client.from('payments').select('id, order_id, provider, amount, paid_amount, status, transaction_nsu, created_at')
-        .in('order_id', orderIds) : Promise.resolve({ data: [], error: null }),
-      creditPurchaseIds.length ? client.from('credit_payment_allocations').select('id, payment_id, credit_purchase_id, amount')
-        .in('credit_purchase_id', creditPurchaseIds) : Promise.resolve({ data: [], error: null })
+      orderIds.length ? client.from('order_items')
+        .select('id, order_id, product_name, unit_price, quantity, subtotal')
+        .in('order_id', orderIds) : Promise.resolve({ data: [], error: null })
     ]);
-    if (itemsResult.error) throw new Error(`Itens dos pedidos: ${itemsResult.error.message}`);
+    const [paymentsResult, itemsResult] = paymentsAndItems;
     if (paymentsResult.error) throw new Error(`Pagamentos dos pedidos: ${paymentsResult.error.message}`);
-    if (allocationsResult.error) throw new Error(`Alocações do fiado: ${allocationsResult.error.message}`);
+    if (itemsResult.error) throw new Error(`Itens dos pedidos: ${itemsResult.error.message}`);
 
     return {
       orders,
       creditPurchases,
       orderItems: (itemsResult.data ?? []).map((row) => ({ ...row, unit_price: Number(row.unit_price), quantity: Number(row.quantity), subtotal: Number(row.subtotal) })) as HistoryOrderItem[],
       payments: (paymentsResult.data ?? []).map((row) => ({ ...row, amount: Number(row.amount), paid_amount: row.paid_amount === null ? null : Number(row.paid_amount) })) as HistoryPayment[],
-      creditPayments: (creditPaymentsResult.data ?? []).map((row) => ({ ...row, amount: Number(row.amount) })) as HistoryCreditPayment[],
-      allocations: (allocationsResult.data ?? []).map((row) => ({ ...row, amount: Number(row.amount) })) as HistoryAllocation[]
+      creditPayments: ledger.payments.map((payment) => ({
+        id: payment.id,
+        employee_id: user.id,
+        amount: Number(payment.amount),
+        payment_date: payment.payment_date,
+        payment_method: payment.payment_method,
+        status: payment.status,
+        order_nsu: null,
+        transaction_nsu: null,
+        created_at: payment.payment_date,
+        notes: payment.notes
+      })),
+      allocations: ledger.allocations.map((row) => ({ ...row, amount: Number(row.amount) }))
     };
   }
 }

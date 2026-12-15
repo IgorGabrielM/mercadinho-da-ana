@@ -123,20 +123,17 @@ export class ProductsPage {
 
   protected openPaymentChoice(): void {
     if (!this.cartCount || this.busy()) return;
-    if (this.isGuest()) {
-      void this.checkout();
-      return;
-    }
-    this.selectedPaymentChoice.set('now');
+    this.selectedPaymentChoice.set(this.isGuest() ? 'now' : null);
     this.paymentChoiceOpen.set(true);
   }
 
   protected async confirmPaymentChoice(): Promise<void> {
+    if (this.busy() || !this.cartCount) return;
     if (this.selectedPaymentChoice() === 'now') {
       await this.checkout();
       return;
     }
-    if (this.selectedPaymentChoice() !== 'credit' || this.busy() || !this.cartCount) return;
+    if (this.selectedPaymentChoice() !== 'credit') return;
 
     this.busy.set(true);
     this.errorMessage.set('');
@@ -169,6 +166,15 @@ export class ProductsPage {
     }
   }
 
+  protected async copyPixKey(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText('anapaula.samorim@outlook.com');
+      this.toast.success('Chave Pix copiada.');
+    } catch {
+      this.toast.error('Não foi possível copiar a chave Pix neste dispositivo.');
+    }
+  }
+
   protected formatPurchaseDate(value: string): string {
     const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
     const date = dateOnly
@@ -180,21 +186,25 @@ export class ProductsPage {
 
   protected async checkout(): Promise<void> {
     if (this.busy() || !this.cartCount) return;
-    this.paymentChoiceOpen.set(false);
-    this.paymentRedirecting.set(true);
     this.busy.set(true);
     this.errorMessage.set('');
     try {
       const items: CheckoutItem[] = Object.entries(this.cart()).map(([product_id, quantity]) => ({ product_id, quantity }));
-      const result = this.isGuest()
+      const checkout = this.isGuest()
         ? await this.checkoutService.createGuestCheckout(items)
         : await this.checkoutService.createCheckout(items);
-      window.location.href = result.checkout_url;
+      await this.checkoutService.markCheckoutPaid(checkout.order_id);
+      this.paymentChoiceOpen.set(false);
+      this.cart.set({});
+      this.toast.success('Compra confirmada.');
+      try {
+        this.products.set(await this.productsService.listProducts(false));
+      } catch {
+        this.errorMessage.set('O pedido foi registrado, mas não foi possível atualizar o catálogo. Atualize a página.');
+      }
     } catch (error) {
-      this.paymentRedirecting.set(false);
       this.errorMessage.set(error instanceof Error ? error.message : 'Não foi possível iniciar o pagamento.');
-      this.busy.set(false);
-    }
+    } finally { this.busy.set(false); }
   }
 
   protected openCreate(): void { this.draft.set(this.emptyDraft()); this.editorOpen.set(true); }

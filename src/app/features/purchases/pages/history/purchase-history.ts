@@ -51,20 +51,22 @@ export class PurchaseHistoryPage {
       const order = data.orders.find((row) => row.id === purchase.order_id);
       const paid = Math.min(purchase.total_amount, creditPaid.get(purchase.id) ?? 0);
       return { id: `credit-${purchase.id}`, orderId: purchase.order_id, reference: order?.order_nsu || purchase.order_id,
-        date: purchase.purchase_date, total: purchase.total_amount, kind: 'credit',
+        date: order?.created_at ?? purchase.purchase_date, total: purchase.total_amount, kind: 'credit',
         status: (order?.status ?? 'paid').toLowerCase(), paymentStatus: paid >= purchase.total_amount ? 'paid' : paid > 0 ? 'partial' : 'pending',
         paid, balance: Math.max(0, purchase.total_amount - paid), dueDate: purchase.due_date,
         items: itemsByOrder.get(purchase.order_id) ?? [], creditPayments: creditPayments.get(purchase.id) ?? [] };
     });
     const pixRows: PurchaseRow[] = data.orders.filter((order) => !creditOrderIds.has(order.id)).map((order) => {
       const orderPayments = paymentsByOrder.get(order.id) ?? [];
-      const paid = Math.min(order.total_amount, orderPayments.filter((payment) => (payment.status ?? '').toLowerCase() === 'paid')
+      const orderStatus = order.status.toLowerCase();
+      const orderIsPaid = ['paid', 'approved', 'succeeded', 'completed', 'captured'].includes(orderStatus);
+      const paidFromPayments = Math.min(order.total_amount, orderPayments.filter((payment) => (payment.status ?? '').toLowerCase() === 'paid')
         .reduce((sum, payment) => sum + (payment.paid_amount ?? payment.amount ?? 0), 0));
-      const status = order.status.toLowerCase();
-      const cancelled = ['cancelled', 'canceled'].includes(status);
+      const paid = orderIsPaid ? order.total_amount : paidFromPayments;
+      const cancelled = ['cancelled', 'canceled'].includes(orderStatus);
       return { id: `pix-${order.id}`, orderId: order.id, reference: order.order_nsu || order.id, date: order.created_at,
-        total: order.total_amount, kind: 'pix', status: cancelled ? 'cancelled' : status,
-        paymentStatus: paid >= order.total_amount ? 'paid' : paid > 0 ? 'partial' : cancelled ? 'cancelled' : 'pending',
+        total: order.total_amount, kind: 'pix', status: cancelled ? 'cancelled' : orderIsPaid ? 'paid' : orderStatus,
+        paymentStatus: orderIsPaid || paid >= order.total_amount ? 'paid' : paid > 0 ? 'partial' : cancelled ? 'cancelled' : 'pending',
         paid, balance: cancelled ? 0 : Math.max(0, order.total_amount - paid), dueDate: null,
         items: itemsByOrder.get(order.id) ?? [], creditPayments: [] };
     });

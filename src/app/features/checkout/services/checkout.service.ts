@@ -58,6 +58,16 @@ export class CheckoutService {
     );
   }
 
+  async markCheckoutPaid(orderId: string): Promise<void> {
+    const client = this.supabaseService.client;
+    const { data, error } = await client.rpc('mark_manual_pix_order_paid', {
+      p_order_id: orderId
+    });
+
+    if (error) throw new Error(`Não foi possível registrar a compra como paga: ${error.message}`);
+    if (data !== true) throw new Error('O Supabase não confirmou a atualização do pedido.');
+  }
+
   /**
    * Gera o checkout Pix na InfinitePay para quitação de compras fiado.
    * Valida e normaliza `allocations` (valores em centavos inteiros) e envia

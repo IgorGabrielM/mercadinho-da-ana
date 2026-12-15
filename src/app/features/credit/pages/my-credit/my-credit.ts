@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, HostListener, inject, signal } from '@angular/core';
+import { ToastService } from '../../../../core/services/toast.service';
 import { CreditOrderItem, CreditPayment, CreditPaymentAllocation, CreditPaymentAllocationInput, CreditPurchase, CreditService } from '../../services/credit.service';
 
 interface DueGroup {
@@ -18,6 +19,7 @@ type PurchaseStatus = 'paid' | 'partial' | 'pending';
 })
 export class MyCreditPage {
   private readonly creditService = inject(CreditService);
+  private readonly toast = inject(ToastService);
   private readonly checkoutReturnKey = 'mercadinho-credit-checkout-return';
   private readonly checkoutPaymentIdKey = 'mercadinho-credit-payment-id';
   private readonly checkoutUrlKey = 'mercadinho-credit-checkout-url';
@@ -28,6 +30,8 @@ export class MyCreditPage {
   protected readonly paymentError = signal('');
   protected readonly paymentNotice = signal('');
   protected readonly paymentBusy = signal(false);
+  protected readonly paymentConfirmationOpen = signal(false);
+  protected readonly paymentToConfirm = signal<CreditPayment | null>(null);
   protected readonly resumingPaymentId = signal<string | null>(null);
   protected readonly pendingCheckoutUrl = signal<string | null>(null);
   protected readonly selectedPurchases = signal<Record<string, true>>({});
@@ -131,27 +135,10 @@ export class MyCreditPage {
   }
 
   protected async resumePendingPayment(payment: CreditPayment): Promise<void> {
-    if (this.paymentBusy() || this.resumingPaymentId() || (payment.status ?? '').toLocaleLowerCase('pt-BR') !== 'pending') return;
-    this.resumingPaymentId.set(payment.id);
+    if (this.paymentBusy() || (payment.status ?? '').toLocaleLowerCase('pt-BR') !== 'pending') return;
     this.paymentError.set('');
-    this.paymentNotice.set('Verificando o checkout pendente…');
-    try {
-      const result = await this.creditService.resumePendingPayment(payment.id);
-      if (!this.isSecureCheckoutUrl(result.checkout_url)) {
-        throw new Error('O checkout retornou um link inválido. Atualize seu fiado e tente novamente.');
-      }
-      this.paymentNotice.set(result.reused
-        ? 'O link atual ainda está válido e será reutilizado. Um novo link com os dados atuais do cadastro poderá ser criado após a expiração.'
-        : 'Novo link criado com os dados do seu cadastro. O pagamento só será confirmado após o webhook.');
-      this.returnStatusCheckStarted = false;
-      this.markCheckoutReturn(result.payment_id, result.checkout_url);
-      window.location.assign(result.checkout_url);
-    } catch (error) {
-      this.paymentNotice.set('');
-      this.paymentError.set(error instanceof Error ? error.message : 'Não foi possível retomar o pagamento. Tente novamente.');
-    } finally {
-      this.resumingPaymentId.set(null);
-    }
+    this.paymentToConfirm.set(payment);
+    this.paymentConfirmationOpen.set(true);
   }
 
   protected isResumingPayment(paymentId: string | null): boolean {
@@ -265,6 +252,23 @@ export class MyCreditPage {
 
   protected async startPayment(): Promise<void> {
     if (this.paymentBusy()) return;
+    const paymentToConfirm = this.paymentToConfirm();
+    if (paymentToConfirm) {
+      this.paymentBusy.set(true);
+      this.paymentError.set('');
+      try {
+        await this.creditService.markPaymentPaid(paymentToConfirm.id);
+        this.paymentToConfirm.set(null);
+        this.paymentConfirmationOpen.set(false);
+        this.paymentNotice.set(`Pagamento registrado para ${this.formatMoney(paymentToConfirm.amount)}.`);
+        await this.load();
+      } catch (error) {
+        this.paymentError.set(error instanceof Error ? error.message : 'Não foi possível registrar o pagamento.');
+      } finally {
+        this.paymentBusy.set(false);
+      }
+      return;
+    }
     if (!this.canStartPayment) {
       if (!this.paymentError()) this.paymentError.set('Atualize os saldos e selecione ao menos uma compra disponível.');
       return;
@@ -281,13 +285,31 @@ export class MyCreditPage {
     this.paymentNotice.set('');
     try {
       const result = await this.creditService.startPayment(allocations);
-      this.paymentNotice.set(`Link criado para ${this.formatMoney(result.total_amount)}. O pagamento só será confirmado após a atualização pelo webhook.`);
-      this.markCheckoutReturn(result.payment_id, result.checkout_url);
-      window.location.assign(result.checkout_url);
+      await this.creditService.markPaymentPaid(result.payment_id);
+      this.paymentConfirmationOpen.set(false);
+      this.paymentNotice.set(`Pagamento registrado para ${this.formatMoney(result.total_amount)}.`);
+      await this.load();
     } catch (error) {
       this.paymentError.set(error instanceof Error ? error.message : 'Não foi possível iniciar o pagamento. Tente novamente.');
     } finally {
       this.paymentBusy.set(false);
+    }
+  }
+
+  protected openPaymentConfirmation(): void {
+    if (!this.paymentBusy() && this.canStartPayment) {
+      this.paymentError.set('');
+      this.paymentToConfirm.set(null);
+      this.paymentConfirmationOpen.set(true);
+    }
+  }
+
+  protected async copyPixKey(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText('anapaula.samorim@outlook.com');
+      this.toast.success('Chave Pix copiada.');
+    } catch {
+      this.toast.error('Não foi possível copiar a chave Pix neste dispositivo.');
     }
   }
 

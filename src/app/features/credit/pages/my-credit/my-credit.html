@@ -86,11 +86,37 @@
   @if (selectedPurchaseCount > 0 || paymentBusy()) {
     <aside class="credit-payment-summary" aria-live="polite">
       <div><small>{{ selectedPurchaseCount }} {{ selectedPurchaseCount === 1 ? 'compra selecionada' : 'compras selecionadas' }}</small><strong>{{ formatMoney(selectedPaymentTotal) }}</strong></div>
-      <button type="button" [disabled]="paymentBusy() || !canStartPayment" (click)="startPayment()">
-        @if (paymentBusy()) { <span class="credit-payment-spinner" aria-hidden="true"></span> Gerando link… }
+      <button type="button" [disabled]="paymentBusy() || !canStartPayment" (click)="openPaymentConfirmation()">
+        @if (paymentBusy()) { <span class="credit-payment-spinner" aria-hidden="true"></span> Registrando… }
         @else { Pagar débitos selecionados <span aria-hidden="true">→</span> }
       </button>
     </aside>
+  }
+
+  @if (paymentConfirmationOpen()) {
+    <div class="credit-modal-backdrop" (click)="paymentConfirmationOpen.set(false)">
+      <section class="credit-detail-modal credit-pix-modal" role="dialog" aria-modal="true" aria-labelledby="credit-pix-title" (click)="$event.stopPropagation()">
+        <header class="credit-modal-heading">
+          <div><p class="credit-eyebrow">PAGAMENTO DO FIADO</p><h2 id="credit-pix-title">Pagar {{ formatMoney(paymentToConfirm()?.amount ?? selectedPaymentTotal) }}</h2></div>
+          <button class="credit-close-button" type="button" aria-label="Fechar pagamento" (click)="paymentConfirmationOpen.set(false)">×</button>
+        </header>
+        <div class="credit-pix-details">
+          <img src="/assets/pix-qrcode.png" alt="QR Code Pix da InfinitePay" />
+          <p>Use este QR Code ou escaneie o que está colado na geladeira. Você também pode pagar usando esta chave Pix:</p>
+          <button class="credit-pix-key" type="button" (click)="copyPixKey()" aria-label="Copiar chave Pix anapaula.samorim@outlook.com">
+            <span><small>Chave Pix · toque para copiar</small><strong>anapaula.samorim@outlook.com</strong></span><span aria-hidden="true">⧉</span>
+          </button>
+        </div>
+        @if (paymentError()) { <div class="credit-payment-error" role="alert">{{ paymentError() }}</div> }
+        <footer class="credit-modal-footer credit-pix-footer">
+          <button type="button" [disabled]="paymentBusy()" (click)="paymentConfirmationOpen.set(false)">Voltar</button>
+          <button class="credit-pix-confirm" type="button" [disabled]="paymentBusy() || (!paymentToConfirm() && !canStartPayment)" (click)="startPayment()">
+            @if (paymentBusy()) { <span class="credit-payment-spinner" aria-hidden="true"></span> Registrando… }
+            @else { Confirmar pagamento }
+          </button>
+        </footer>
+      </section>
+    </div>
   }
 
   @if (selectedPurchase(); as purchase) {
